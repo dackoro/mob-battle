@@ -50,7 +50,7 @@ public final class TeamFx {
         int seconds = FxSettings.teamFxSeconds;
         if (seconds > 0) {
             // Timed look: fade it out after N seconds, unless the mob got a newer look meanwhile.
-            com.hypixel.hytale.server.core.HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            Tasks.timer().schedule(() -> {
                 if (SHOWN.remove(npc, id) && npc.isValid()) {
                     PENDING.put(npc, new Pending(npc, null));
                 }

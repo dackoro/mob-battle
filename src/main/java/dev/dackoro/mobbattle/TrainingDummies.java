@@ -3,7 +3,6 @@ package dev.dackoro.mobbattle;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 /**
  * The training dummies' stats from the settings (2026-10-29, playtest: set their health, speed... from the panel). Each
@@ -26,8 +25,7 @@ final class TrainingDummies {
      */
     static void signatureHit(Ref<EntityStore> shooter, com.hypixel.hytale.component.ComponentAccessor<EntityStore> acc) {
         if (shooter == null || !shooter.isValid()) return;
-        NPCEntity npc = acc.getComponent(shooter, NPCEntity.getComponentType());
-        String role = npc != null ? npc.getRoleName() : null;
+        String role = Npcs.roleName(shooter, acc);
         if (!"MobBattle_Dummy_Archer".equals(role) && !"MobBattle_Dummy_Crossbow".equals(role)) return;
         var stats = acc.getComponent(shooter, com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap.getComponentType());
         int index = com.hypixel.hytale.server.core.modules.entitystats.asset.EntityStatType.getAssetMap().getIndex("SignatureEnergy");
@@ -36,8 +34,7 @@ final class TrainingDummies {
 
     static void onSpawn(Ref<EntityStore> ref, Store<EntityStore> store) {
         if (!changed()) return;
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
-        String role = npc != null ? npc.getRoleName() : null;
+        String role = Npcs.roleName(ref, store);
         if (role == null || !role.startsWith(ROLE_PREFIX)) return;
         store.getExternalData().getWorld().execute(() -> apply(ref));
     }

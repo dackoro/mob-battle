@@ -122,7 +122,7 @@ public class EffectGiveInteraction extends SimpleInstantInteraction {
                                   Ref<EntityStore> caster) {
         var store = targets.get(0).getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown()) return;
             java.util.List<Ref<EntityStore>> given = new java.util.ArrayList<>();
             for (Ref<EntityStore> target : targets) {
@@ -147,7 +147,7 @@ public class EffectGiveInteraction extends SimpleInstantInteraction {
         float wait = previous.isInfinite() || previous.getDuration() <= 0 ? 0.5f : previous.getDuration();
         var store = targets.get(0).getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown()) return;
             EntityEffect next = chain.get(i);
             java.util.List<Ref<EntityStore>> still = new java.util.ArrayList<>();

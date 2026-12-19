@@ -2,7 +2,6 @@ package dev.dackoro.mobbattle;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementManager;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -79,7 +78,7 @@ final class MeasureTool {
         var world = store.getExternalData().getWorld();
         int perWindow = (int) (WINDOW_MS / SAMPLE_MS), perSecond = (int) (1000 / SAMPLE_MS);
         Run run = new Run();
-        run.task = MobBattlePlugin.track(HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        run.task = MobBattlePlugin.track(Tasks.timer().scheduleAtFixedRate(() -> {
             // A world that shut down runs no more tasks: stop here instead of queueing into it 20 times a second.
             if (store.isShutdown()) {
                 MobBattlePlugin.untrack(run.task);

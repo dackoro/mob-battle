@@ -205,8 +205,8 @@ public class MobBattlePlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new LookDeathSystem());
         getEntityStoreRegistry().registerSystem(new WatchDetachSystem());
         getEntityStoreRegistry().registerSystem(new LookGuardSystem());
-        getEntityStoreRegistry().registerSystem(new SkinRespawnSystem());
-        getEntityStoreRegistry().registerSystem(new WatcherHideSystem());
+        // SkinRespawn and the watchers' hidden bodies: tracker systems on 0.7, visibility filters on 0.8 (Visibility)
+        Visibility.registerAll(this);
         getEntityStoreRegistry().registerSystem(new BuffJump());
         FxSettings.load(getDataDirectory());
         // Armies saved before the last stop: each mob rejoins as its chunk loads.
@@ -285,6 +285,7 @@ public class MobBattlePlugin extends JavaPlugin {
         MobBattleApi.shutdown();
         ThumbnailCache.stop();
         MorphHologram.clear();
+        Tasks.shutdown();
         super.shutdown();
         WELCOMED.clear();
         instance = null;

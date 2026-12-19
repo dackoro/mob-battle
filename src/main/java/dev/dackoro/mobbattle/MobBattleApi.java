@@ -6,7 +6,6 @@ import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
@@ -438,7 +437,7 @@ public final class MobBattleApi {
     }
     private static UUID worldId(World world) { return world == null ? null : world.getWorldConfig().getUuid(); }
     private static boolean livingNpc(Ref<EntityStore> ref, com.hypixel.hytale.component.ComponentAccessor<EntityStore> store) {
-        return ref != null && ref.isValid() && store.getComponent(ref, NPCEntity.getComponentType()) != null
+        return ref != null && ref.isValid() && Npcs.isNpc(ref, store)
                 && BattleManager.isAlive(ref, store);
     }
     private static Vector3d midpoint(Ref<EntityStore> a, Ref<EntityStore> b,

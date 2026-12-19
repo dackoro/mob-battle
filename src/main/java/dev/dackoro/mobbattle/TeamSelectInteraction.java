@@ -12,7 +12,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import javax.annotation.Nonnull;
@@ -49,7 +48,7 @@ public class TeamSelectInteraction extends SimpleInstantInteraction {
                 return;
             }
             BattleManager.markPlayer(target, player.getUuid());
-        } else if (target == null || !target.isValid() || buffer.getComponent(target, NPCEntity.getComponentType()) == null
+        } else if (target == null || !target.isValid() || !Npcs.isNpc(target, buffer)
                 || !BattleManager.isAlive(target, buffer)) {
             player.sendMessage(I18n.tr("chat.team.look").color("#ffcc55"));
             return;
@@ -83,8 +82,7 @@ public class TeamSelectInteraction extends SimpleInstantInteraction {
 
     /** The NPC role name of {@code ref}, or null if it is not an NPC (or has no role name). */
     private static String roleOf(Ref<EntityStore> ref, ComponentAccessor<EntityStore> buffer) {
-        NPCEntity npc = buffer.getComponent(ref, NPCEntity.getComponentType());
-        return npc != null ? npc.getRoleName() : null;
+        return Npcs.roleName(ref, buffer);
     }
 
     /**

@@ -8,7 +8,6 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
@@ -94,7 +93,7 @@ public final class ChaosWand {
                         new Vector3d(center.x + radius, center.y + COLUMN_HALF_HEIGHT, center.z + radius), buffer)
                 : TargetUtil.getAllEntitiesInSphere(center, radius, buffer);
         for (Ref<EntityStore> r : found) {
-            if (r != null && r.isValid() && buffer.getComponent(r, NPCEntity.getComponentType()) != null
+            if (r != null && r.isValid() && Npcs.isNpc(r, buffer)
                     && BattleManager.isAlive(r, buffer) && (!column || horizontal(center, r, buffer) <= radius)
                     && (!band || inBand(center, r, buffer))) {
                 near.add(new Near(r, distSq(center, r, buffer)));
@@ -152,8 +151,8 @@ public final class ChaosWand {
     }
 
     static String nameOf(Ref<EntityStore> ref, ComponentAccessor<EntityStore> buffer) {
-        NPCEntity npc = buffer.getComponent(ref, NPCEntity.getComponentType());
-        if (npc != null && npc.getRoleName() != null) return npc.getRoleName();
+        String role = Npcs.roleName(ref, buffer);
+        if (role != null) return role;
         // A player fighter (/mobbattle playerFights): titles and chat say their name.
         PlayerRef player = buffer.getComponent(ref, PlayerRef.getComponentType());
         return player != null ? player.getUsername() : "mob";
@@ -286,7 +285,7 @@ public final class ChaosWand {
         // ground slam (SnapSlam) lands: snapHitDelay after the click, like the Snap Wand.
         // /mobbattle wave royale (default purple), with the snap's sound.
         var world = buffer.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             var store = world.getEntityStore().getStore();
             if (store.isShutdown()) return;
             ActionFx.shockwave(ActionFx.Action.ROYALE, center, FxSettings.radius, store);

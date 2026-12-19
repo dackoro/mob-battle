@@ -6,7 +6,6 @@ import com.google.gson.JsonParser;
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
 import java.nio.file.Files;
@@ -28,9 +27,9 @@ final class RoleAttack {
 
     /** False only when the role surely has no attack. */
     static boolean mayAttack(Ref<EntityStore> npc, ComponentAccessor<EntityStore> accessor) {
-        NPCEntity e = accessor.getComponent(npc, NPCEntity.getComponentType());
-        if (e == null || e.getRoleName() == null) return true;
-        Boolean has = CACHE.computeIfAbsent(e.getRoleName(), n -> Optional.ofNullable(resolve(n, 0))).orElse(null);
+        String role = Npcs.roleName(npc, accessor);
+        if (role == null) return true;
+        Boolean has = CACHE.computeIfAbsent(role, n -> Optional.ofNullable(resolve(n, 0))).orElse(null);
         return has == null || has;
     }
 

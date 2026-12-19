@@ -5,7 +5,6 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.vector.Rotation3f;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.command.system.CommandManager;
@@ -20,7 +19,6 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import java.nio.charset.StandardCharsets;
@@ -361,8 +359,8 @@ final class TestTools {
         if (result == null || result.first() == null) return null;
         Ref<EntityStore> mob = result.first();
         // Test mobs drop no loot when they die (playtest 2026-10-13: the test field filled up with items).
-        NPCEntity npc = store.getComponent(mob, NPCEntity.getComponentType());
-        if (npc != null && npc.getRole() != null) npc.getRole().setDeathItemsDropped();
+        var noLoot = Npcs.role(mob, store);
+        if (noLoot != null) noLoot.setDeathItemsDropped();
         // never saved with the chunk: a test mob left over after a crash or restart came back into later tests
         store.putComponent(mob, EntityStore.REGISTRY.getNonSerializedComponentType(), com.hypixel.hytale.component.NonSerialized.get());
         UUID id = idOf(mob, store);
@@ -455,9 +453,9 @@ final class TestTools {
         Store<EntityStore> store = mob.getStore();
         store.getExternalData().getWorld().execute(() -> {
             if (!mob.isValid()) return;
-            NPCEntity npc = store.getComponent(mob, NPCEntity.getComponentType());
+            var paths = Npcs.pathManager(mob, store);
             Vector3d from = ChaosWand.positionOf(mob, store);
-            if (npc == null || from == null) {
+            if (paths == null || from == null) {
                 say(to, "That is not a mob.", ERR);
                 return;
             }
@@ -469,7 +467,7 @@ final class TestTools {
             var path = new com.hypixel.hytale.builtin.path.path.TransientPath();
             path.addWaypoint(new Vector3d(from), rot);
             path.addWaypoint(target, rot);
-            npc.getPathManager().setTransientPath(path);
+            paths.setTransientPath(path);
             say(to, String.format(Locale.ROOT, "%s walks to %.1f %.1f %.1f (%.1f blocks). Roles with no path behaviour ignore it.",
                     ChaosWand.nameOf(mob, store), target.x, target.y, target.z, from.distance(target)), OK);
         });
@@ -674,7 +672,7 @@ final class TestTools {
                 log.eventId = r.snapshot().eventId();
                 DUELS.put(log.eventId, log);
             });
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            Tasks.timer().schedule(() -> {
                 if (WATCH.get(mobA) == log) {
                     say(to, nameA + " vs " + nameB + ": still running after 20 min, no longer logged.", ERR);
                     unwatch(log);
@@ -1009,7 +1007,7 @@ final class TestTools {
             }
             int spawned = done;
             double spawnMs = (System.nanoTime() - t0) / 1e6;
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> say(to, String.format(Locale.ROOT,
+            Tasks.timer().schedule(() -> say(to, String.format(Locale.ROOT,
                     "Perf: %d %s spawned in %.1f ms (one tick). Tick time now: %s (before: %s). /mobbattle test clear removes them.",
                     spawned, role, spawnMs, tickStats(world), before), OK), PERF_SETTLE_MS, TimeUnit.MILLISECONDS);
         });
@@ -1082,12 +1080,12 @@ final class TestTools {
             boolean busy = BattleManager.hasBattles() || Countdown.hasPending() || ReadyWait.any();
             long now = System.currentTimeMillis();
             if (busy && now - from < max) {
-                HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> waitBattle(from, max, true), 500, TimeUnit.MILLISECONDS);
+                Tasks.timer().schedule(() -> waitBattle(from, max, true), 500, TimeUnit.MILLISECONDS);
                 return;
             }
             if (!seen && now - from < BATTLE_START_GRACE_MS) {
                 // the battle may not have started yet (spawns, VS screen): look again
-                HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> waitBattle(from, max, false), 500, TimeUnit.MILLISECONDS);
+                Tasks.timer().schedule(() -> waitBattle(from, max, false), 500, TimeUnit.MILLISECONDS);
                 return;
             }
             if (busy) {
@@ -1100,7 +1098,7 @@ final class TestTools {
                 failed.incrementAndGet();
                 say(sender, name + ": no battle started.", ERR);
             }
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(this::step, busy ? 0 : BATTLE_TAIL_MS, TimeUnit.MILLISECONDS);
+            Tasks.timer().schedule(this::step, busy ? 0 : BATTLE_TAIL_MS, TimeUnit.MILLISECONDS);
         }
 
         /** Runs lines until a wait or the end; each command waits for the previous one to finish. */
@@ -1117,7 +1115,7 @@ final class TestTools {
                         say(sender, name + " line " + at + ": bad wait \"" + line + "\".", ERR);
                         continue;
                     }
-                    HytaleServer.SCHEDULED_EXECUTOR.schedule(this::step, Math.max(0, Math.min(600_000, ms)), TimeUnit.MILLISECONDS);
+                    Tasks.timer().schedule(this::step, Math.max(0, Math.min(600_000, ms)), TimeUnit.MILLISECONDS);
                     return;
                 }
                 if (lower.startsWith("say ")) {
@@ -1151,7 +1149,7 @@ final class TestTools {
                     if (e != null) say(sender, name + " line " + at + " failed: " + e, ERR);
                     // Most commands queue their work on a world thread and finish before it runs: give it a few
                     // ticks, else "last" on the next line was not spawned yet (2026-10-13, first smoke run).
-                    HytaleServer.SCHEDULED_EXECUTOR.schedule(this::step, COMMAND_GAP_MS, TimeUnit.MILLISECONDS);
+                    Tasks.timer().schedule(this::step, COMMAND_GAP_MS, TimeUnit.MILLISECONDS);
                 });
                 return;
             }
@@ -1198,7 +1196,7 @@ final class TestTools {
         Script s = new Script(to, name, lines);
         Script.current = s;
         say(to, "Running script " + name + " (" + lines.size() + " lines).", INFO);
-        HytaleServer.SCHEDULED_EXECUTOR.execute(s::step);
+        Tasks.timer().execute(s::step);
     }
 
     // ---- royale ----
@@ -1261,7 +1259,7 @@ final class TestTools {
             say(to, "Spawned " + n + " mobs for the royale; starting it with radius " + radius + ".", INFO);
             // A tick later: the area search did not see mobs spawned in this same tick yet ("needs two living NPCs",
             // console test 2026-10-13).
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> MobBattlePlugin.getApi()
+            Tasks.timer().schedule(() -> MobBattlePlugin.getApi()
                     .startRoyale(world, new Vector3d(place.pos), radius, Math.max(n, FxSettings.maxMobs)).thenAccept(r -> {
                         if (!r.accepted()) {
                             say(to, "Royale refused: " + r.error(), ERR);
@@ -1547,7 +1545,7 @@ final class TestTools {
             }
             // The duel picks targets and ignores outsiders (battle isolation); verifyBlocks cancels any other hit.
             verifySample(world, pairs, System.currentTimeMillis() + seconds * 1000L);
-            world.scheduleAfter(() -> {
+            Tasks.onWorld(world, () -> {
                 for (VerifyPair p : pairs) {
                     VERIFY.remove(p.mob, p);
                     VERIFY.remove(p.dummy, p);
@@ -1576,7 +1574,7 @@ final class TestTools {
 
     /** Counts, every VERIFY_SAMPLE_MS until {@code end}, the pairs where either copy is running an attack. */
     private static void verifySample(World world, List<VerifyPair> pairs, long end) {
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (System.currentTimeMillis() >= end) return;
             Store<EntityStore> store = world.getEntityStore().getStore();
             for (VerifyPair p : pairs) {
@@ -1599,7 +1597,7 @@ final class TestTools {
         List<Ref<EntityStore>> near = new ArrayList<>(
                 com.hypixel.hytale.server.core.util.TargetUtil.getAllEntitiesInSphere(at, radius, store));
         for (Ref<EntityStore> r : near) {
-            if (r == null || !r.isValid() || store.getComponent(r, NPCEntity.getComponentType()) == null) continue;
+            if (r == null || !r.isValid() || !Npcs.isNpc(r, store)) continue;
             UUID id = idOf(r, store);
             if (id != null) SPAWNED.remove(id);
             store.removeEntity(r, RemoveReason.REMOVE);
@@ -1797,7 +1795,7 @@ final class TestTools {
             // counted as "spawned during" an earlier cell's battle and joined it.
             for (CallCell c : cells) silentDuel(world, c.at, c.a, c.b, store);
             callsSample(world, cells, System.currentTimeMillis() + seconds * 1000L);
-            world.scheduleAfter(() -> {
+            Tasks.onWorld(world, () -> {
                 for (CallCell c : cells) {
                     boolean failed = !c.joined.isEmpty() || c.hits > 0 || c.distracted > 2;
                     if (c.calls > 0) calling[0]++;
@@ -1823,7 +1821,7 @@ final class TestTools {
 
     /** Every VERIFY_SAMPLE_MS until {@code end}: who each onlooker and fighter has in its LockedTarget slot. */
     private static void callsSample(World world, List<CallCell> cells, long end) {
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (System.currentTimeMillis() >= end) return;
             Store<EntityStore> store = world.getEntityStore().getStore();
             for (CallCell c : cells) {
@@ -2140,7 +2138,7 @@ final class TestTools {
             say(to, String.format(Locale.ROOT, "Speed test: %s, %d lanes of %.0f blocks along +X from %.0f %.0f %.0f, sizes %s.",
                     role, n, SPEED_LANE, place.pos.x, place.pos.y, place.pos.z, sizes), INFO);
             // Give the size buff a moment (model rebuild), then go.
-            world.scheduleAfter(() -> {
+            Tasks.onWorld(world, () -> {
                 for (int i = 0; i < n; i++) {
                     if (mobs[i] != null && mobs[i].isValid() && dummies[i] != null && dummies[i].isValid()) {
                         // A silent duel with its dummy (playtest 2026-10-14: the zombies only walked, a mob ordered
@@ -2169,7 +2167,7 @@ final class TestTools {
     private static void speedSample(CommandSender to, World world, String role, List<Double> sizes, Ref<EntityStore>[] mobs,
                                     Ref<EntityStore>[] dummies, Vector3d[] ends, double[] top, long[] arrived,
                                     List<Vector3d[]> history, long t0) {
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             Store<EntityStore> store = world.getEntityStore().getStore();
             long now = System.currentTimeMillis();
             Vector3d[] at = new Vector3d[mobs.length];
@@ -2346,7 +2344,7 @@ final class TestTools {
     private static void jumpSample(CommandSender to, World world, String role, Vector3d origin, double groundY, List<Double> sizes,
                                    int index, int seconds, List<Ref<EntityStore>> dummies, List<SavedBlock> saved, List<String> report,
                                    List<Ref<EntityStore>> mobs, double[] best, long end) {
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             Store<EntityStore> store = world.getEntityStore().getStore();
             for (int i = 0; i < mobs.size(); i++) {
                 Ref<EntityStore> m = mobs.get(i);

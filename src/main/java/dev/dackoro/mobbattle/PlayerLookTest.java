@@ -52,26 +52,26 @@ final class PlayerLookTest {
     private static final Map<String, Function<CosmeticRegistry, Map<String, PlayerSkinPart>>> SLOTS = new LinkedHashMap<>();
 
     static {
-        SLOTS.put("bodyCharacteristic", CosmeticRegistry::getBodyCharacteristics);
-        SLOTS.put("underwear", CosmeticRegistry::getUnderwear);
-        SLOTS.put("face", CosmeticRegistry::getFaces);
-        SLOTS.put("eyes", CosmeticRegistry::getEyes);
-        SLOTS.put("ears", CosmeticRegistry::getEars);
-        SLOTS.put("mouth", CosmeticRegistry::getMouths);
-        SLOTS.put("eyebrows", CosmeticRegistry::getEyebrows);
-        SLOTS.put("facialHair", CosmeticRegistry::getFacialHairs);
-        SLOTS.put("haircut", CosmeticRegistry::getHaircuts);
-        SLOTS.put("skinFeature", CosmeticRegistry::getSkinFeatures);
-        SLOTS.put("headAccessory", CosmeticRegistry::getHeadAccessories);
-        SLOTS.put("faceAccessory", CosmeticRegistry::getFaceAccessories);
-        SLOTS.put("earAccessory", CosmeticRegistry::getEarAccessories);
-        SLOTS.put("undertop", CosmeticRegistry::getUndertops);
-        SLOTS.put("overtop", CosmeticRegistry::getOvertops);
-        SLOTS.put("pants", CosmeticRegistry::getPants);
-        SLOTS.put("overpants", CosmeticRegistry::getOverpants);
-        SLOTS.put("shoes", CosmeticRegistry::getShoes);
-        SLOTS.put("gloves", CosmeticRegistry::getGloves);
-        SLOTS.put("cape", CosmeticRegistry::getCapes);
+        SLOTS.put("bodyCharacteristic", SkinParts.BODY_CHARACTERISTIC::of);
+        SLOTS.put("underwear", SkinParts.UNDERWEAR::of);
+        SLOTS.put("face", SkinParts.FACE::of);
+        SLOTS.put("eyes", SkinParts.EYES::of);
+        SLOTS.put("ears", SkinParts.EARS::of);
+        SLOTS.put("mouth", SkinParts.MOUTH::of);
+        SLOTS.put("eyebrows", SkinParts.EYEBROWS::of);
+        SLOTS.put("facialHair", SkinParts.FACIAL_HAIR::of);
+        SLOTS.put("haircut", SkinParts.HAIRCUT::of);
+        SLOTS.put("skinFeature", SkinParts.SKIN_FEATURE::of);
+        SLOTS.put("headAccessory", SkinParts.HEAD_ACCESSORY::of);
+        SLOTS.put("faceAccessory", SkinParts.FACE_ACCESSORY::of);
+        SLOTS.put("earAccessory", SkinParts.EAR_ACCESSORY::of);
+        SLOTS.put("undertop", SkinParts.UNDERTOP::of);
+        SLOTS.put("overtop", SkinParts.OVERTOP::of);
+        SLOTS.put("pants", SkinParts.PANTS::of);
+        SLOTS.put("overpants", SkinParts.OVERPANTS::of);
+        SLOTS.put("shoes", SkinParts.SHOES::of);
+        SLOTS.put("gloves", SkinParts.GLOVES::of);
+        SLOTS.put("cape", SkinParts.CAPE::of);
     }
 
     /** Slots the skin names by id alone (vanilla validateSkin checks containsKey): they take the body's skin tone. */
@@ -263,7 +263,7 @@ final class PlayerLookTest {
 
     /** Parts the skin shows: every slot with a known part, minus what a FullyCovering hat hides. */
     private static int expectedParts(PlayerSkin skin, CosmeticRegistry reg) throws RuntimeException {
-        PlayerSkinPart hat = partOf(reg.getHeadAccessories(), skin.headAccessory);
+        PlayerSkinPart hat = partOf(SkinParts.HEAD_ACCESSORY.of(reg), skin.headAccessory);
         boolean covered = hat != null && hat.getHeadAccessoryType() == PlayerSkinPart.HeadAccessoryType.FullyCovering;
         int n = 0;
         for (Map.Entry<String, Function<CosmeticRegistry, Map<String, PlayerSkinPart>>> slot : SLOTS.entrySet()) {

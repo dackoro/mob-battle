@@ -178,7 +178,7 @@ final class WandFx {
         com.hypixel.hytale.component.Store<EntityStore> store = target.getStore();
         var world = store.getExternalData().getWorld();
         // Buffs.set queues the size change on the world thread: settle time after that.
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (!store.isShutdown() && target.isValid() && BattleManager.isAlive(target, store)) onTarget(target, crown, store);
         }, MODEL_SETTLE_MS + 100, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
@@ -300,7 +300,7 @@ final class WandFx {
         LookKeeper.touched(target);
         com.hypixel.hytale.component.Store<EntityStore> store = target.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (!store.isShutdown() && target.isValid()) onTarget(target, fx, store);
         }, SWIRL_RESTART_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
@@ -316,7 +316,7 @@ final class WandFx {
         if (!FxSettings.wandFx || target == null || !target.isValid()) return;
         com.hypixel.hytale.component.Store<EntityStore> store = target.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (!store.isShutdown() && target.isValid()) swirlNow(target, color, store);
         }, MODEL_SETTLE_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
@@ -326,7 +326,7 @@ final class WandFx {
         if (!FxSettings.wandFx || target == null || !target.isValid()) return;
         com.hypixel.hytale.component.Store<EntityStore> store = target.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (!store.isShutdown() && target.isValid()) onTarget(target, BUFF_TAKE, store);
         }, MODEL_SETTLE_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
@@ -503,7 +503,7 @@ final class WandFx {
         boolean loot = death.getItemsLossMode() == com.hypixel.hytale.server.core.asset.type.gameplay.DeathConfig.ItemsLossMode.ALL;
         var store = mob.getStore();
         var world = buffer.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             LOOK_DEATHS.remove(mob);
             // Vanilla corpse removal may have been first.
             if (store.isShutdown() || !mob.isValid()) return;
@@ -526,7 +526,7 @@ final class WandFx {
         float lasts = (delayMs - at) / 1000f + DEATH_LOOK_HOLD_S;
         var store = mob.getStore();
         var world = buffer.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown() || !mob.isValid()) return;
             onTarget(mob, burst, lasts, store);
         }, at, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -555,7 +555,7 @@ final class WandFx {
         if (!FxSettings.wandFx) return;
         var store = target.getStore();
         var world = buffer.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown() || !target.isValid()) return;
             burst(ASH_DRIFT, null, ChaosWand.positionOf(target, store), store);
         }, ASH_DELAY_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -687,7 +687,7 @@ final class WandFx {
         int steps = (int) Math.max(3, (duration + SOUL_STEP_MS - 1) / SOUL_STEP_MS);
         for (int i = 0; i <= steps; i++) {
             double t = i / (double) steps;
-            world.scheduleAfter(() -> {
+            Tasks.onWorld(world, () -> {
                 if (!FxSettings.wandFx || !killer.isValid() || killer.getStore() != world.getEntityStore().getStore()) {
                     return;
                 }
@@ -708,7 +708,7 @@ final class WandFx {
                 Vector3d p = soulPoint(from, to, t);
                 float scale = (float) (0.75 - 0.55 * t);
                 com.hypixel.hytale.server.core.universe.world.PlayerUtil.broadcastPacketToPlayers(store,
-                        new com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem(SOUL_PARTICLE,
+                        Packets.particles(SOUL_PARTICLE,
                                 new com.hypixel.hytale.protocol.Position(p.x, p.y, p.z), null, scale, null, 0.2f));
             }, Math.round(t * duration), java.util.concurrent.TimeUnit.MILLISECONDS);
         }
@@ -804,8 +804,7 @@ final class WandFx {
      * feet. Marks the role as dropped so nothing drops twice.
      */
     private static void dropLoot(Ref<EntityStore> mob, ComponentAccessor<EntityStore> buffer) {
-        var npc = buffer.getComponent(mob, com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());
-        var role = npc != null ? npc.getRole() : null;
+        var role = Npcs.role(mob, buffer);
         var transform = buffer.getComponent(mob,
                 com.hypixel.hytale.server.core.modules.entity.component.TransformComponent.getComponentType());
         if (role == null || transform == null || role.hasDroppedDeathItems()) {

@@ -44,7 +44,7 @@ public class SnapInteraction extends SimpleInstantInteraction {
         // The slam animation lands its hit about /mobbattle snapHitDelay ms in (default 310: frame ~30 of 60 at Speed 1.6): the snap (sound, shockwave, targets) waits for it.
         var store = self.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown() || !self.isValid()) return;
             Snap.snap(player, self, clicked != null && clicked.isValid() ? clicked : null, store);
         }, FxSettings.snapHitDelayMs, TimeUnit.MILLISECONDS);

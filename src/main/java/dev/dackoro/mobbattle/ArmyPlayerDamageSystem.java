@@ -11,7 +11,6 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 /**
  * Army Wand, hits on players: your own army mobs can't hurt you, and any other mob or player that hits
@@ -63,7 +62,7 @@ public class ArmyPlayerDamageSystem extends DamageEventSystem {
         if (player == null) {
             return;
         }
-        if (buffer.getComponent(attacker, NPCEntity.getComponentType()) != null) {
+        if (Npcs.isNpc(attacker, buffer)) {
             // Its own army mob (or a mob of a leader serving in its army) may hurt a player fighter only when the
             // battle made them enemies.
             if (Army.sameChain(victim, player.getUuid(), attacker, Army.leaderKey(attacker))

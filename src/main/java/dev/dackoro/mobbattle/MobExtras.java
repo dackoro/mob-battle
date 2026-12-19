@@ -114,7 +114,7 @@ final class MobExtras {
             if (id == null) {
                 if (now.empty()) continue;
                 UUIDComponent c = store.getComponent(r, UUIDComponent.getComponentType());
-                if (c == null || store.getComponent(r, com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType()) == null) continue;
+                if (c == null || !Npcs.isNpc(r, store)) continue;
                 // never saved with the chunk (test mobs): a line for it would never be read again
                 if (store.getArchetype(r).contains(EntityStore.REGISTRY.getNonSerializedComponentType())) continue;
                 IDS.put(r, id = c.getUuid());

@@ -1,7 +1,6 @@
 package dev.dackoro.mobbattle;
 
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.hud.CustomUIHud;
@@ -105,7 +104,7 @@ final class CinemaBars extends CustomUIHud {
             double eased = f * f * (3 - 2 * f);   // smoothstep: starts and ends gently
             int value = (int) Math.round(from + (to - from) * eased);
             boolean last = i == steps;
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(player, () -> {
+            Tasks.timer().schedule(() -> onWorld(player, () -> {
                 if (state.slide != slide) return;
                 if (last && remove) {
                     hide(player);

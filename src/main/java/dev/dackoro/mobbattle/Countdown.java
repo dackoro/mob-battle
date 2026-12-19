@@ -3,7 +3,6 @@ package dev.dackoro.mobbattle;
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -164,7 +163,7 @@ final class Countdown {
         }
         for (int i = 0; i < seconds; i++) {
             int left = seconds - i;
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> tick(p, left), i * 1000L, TimeUnit.MILLISECONDS);
+            Tasks.timer().schedule(() -> tick(p, left), i * 1000L, TimeUnit.MILLISECONDS);
         }
     }
 

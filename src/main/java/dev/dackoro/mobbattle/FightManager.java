@@ -8,7 +8,6 @@ import com.hypixel.hytale.server.flock.FlockPlugin;
 import com.hypixel.hytale.server.core.asset.type.attitude.Attitude;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
@@ -244,7 +243,7 @@ public final class FightManager {
                 .getAllEntitiesInSphere(pos, OUTSIDER_RANGE, accessor)) {
             if (other == null || !other.isValid() || other == self || BattleManager.isManaged(other)) continue;
             // Only things a mob can target: skip arrows, dropped items and other entities.
-            if (accessor.getComponent(other, NPCEntity.getComponentType()) == null
+            if (!Npcs.isNpc(other, accessor)
                     && accessor.getComponent(other, PlayerRef.getComponentType()) == null) continue;
             tryOverride(world, other, Attitude.IGNORE, OUTSIDER_IGNORE_SECONDS, hasCombat);
         }

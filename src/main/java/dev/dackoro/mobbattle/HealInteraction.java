@@ -13,7 +13,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import javax.annotation.Nonnull;
 
@@ -41,8 +40,8 @@ public class HealInteraction extends SimpleInstantInteraction {
         if (buffer.getComponent(target, EntityStatMap.getComponentType()) == null) {
             return;
         }
-        NPCEntity npc = buffer.getComponent(target, NPCEntity.getComponentType());
-        String name = npc != null ? npc.getRoleName() : "target";
+        String role = Npcs.roleName(target, buffer);
+        String name = role != null ? role : "target";
         PlayerRef player = buffer.getComponent(context.getEntity(), PlayerRef.getComponentType());
         // healLight: a light comes down from the sky (the Buff Wand's, in healLight) and the heal lands with it.
         // Off, or with wandFx off: at once.
@@ -53,7 +52,7 @@ public class HealInteraction extends SimpleInstantInteraction {
             WandFx.onTarget(target, WandFx.BUFF_LIGHT + light + WandFx.lightHeight(target, buffer), buffer);
             var store = target.getStore();
             var world = store.getExternalData().getWorld();
-            world.scheduleAfter(() -> {
+            Tasks.onWorld(world, () -> {
                 if (store.isShutdown() || !target.isValid()) return;
                 healNow(target, store);
             }, LIGHT_LANDS_MS, java.util.concurrent.TimeUnit.MILLISECONDS);

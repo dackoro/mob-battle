@@ -117,7 +117,7 @@ final class BattleWatch extends CustomUIHud {
     private static final Map<UUID, Watch> WATCHING = new ConcurrentHashMap<>();
 
     /**
-     * The bodies of the players watching in {@code store} (WatcherHideSystem hides them from everyone else: the game
+     * The bodies of the players watching in {@code store} (Visibility hides them from everyone else: the game
      * shows spectators to other spectators, so two players watching saw each other standing among the fighters and
      * the arrows hitting the other one, playtest 2026-10-29). Empty when nobody watches.
      */
@@ -445,7 +445,7 @@ final class BattleWatch extends CustomUIHud {
     }
 
     private static void scheduleGlide(PlayerRef player, Watch w, Glide g) {
-        com.hypixel.hytale.server.core.HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        Tasks.timer().schedule(() -> {
             if (w.glide != g || w.store.isShutdown()) return;
             try {
                 w.store.getExternalData().getWorld().execute(() -> glideStep(player, w, g));
@@ -605,7 +605,7 @@ final class BattleWatch extends CustomUIHud {
      */
     private static void reattachLater(PlayerRef player, Store<EntityStore> store, long delayMs) {
         if (store.isShutdown()) return;
-        store.getExternalData().getWorld().scheduleAfter(() -> {
+        Tasks.onWorld(store.getExternalData().getWorld(), () -> {
             if (store.isShutdown()) return;
             Ref<EntityStore> me = player.isValid() ? player.getReference() : null;
             Watch w = WATCHING.get(player.getUuid());
@@ -807,7 +807,7 @@ final class BattleWatch extends CustomUIHud {
             Store<EntityStore> store = me.getStore();
             // after vanilla's detach (next tick) and once more in case its reset reaches the client late
             for (long ms : FALL_CAM_AT_MS) {
-                store.getExternalData().getWorld().scheduleAfter(() -> {
+                Tasks.onWorld(store.getExternalData().getWorld(), () -> {
                     if (store.isShutdown() || !me.isValid() || !victim.isValid() || WATCHING.get(player.getUuid()) != w
                             || !w.fallCam || w.glide != null) return;
                     followCamera(me, victim, store, rot);

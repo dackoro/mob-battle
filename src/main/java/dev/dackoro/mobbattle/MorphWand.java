@@ -167,7 +167,7 @@ public final class MorphWand {
 
     /**
      * A mob wearing the player body without a skin (it wore a copied player look when the server stopped: the model is
-     * saved, the skin and our ORIGINALS are not) gets its role's own model back (NPCEntity.setAppearance with the
+     * saved, the skin and our ORIGINALS are not) gets its role's own model back (the role's setAppearance with the
      * role's appearance). Roles whose own appearance is the player body (random-skin NPCs) are left alone. From
      * NPC load (LookLoadSystem) and Cleanse. Returns true if it fixed one. World thread.
      */
@@ -177,11 +177,10 @@ public final class MorphWand {
         if (mc == null || mc.getModel() == null || !PLAYER_MODEL.equals(mc.getModel().getModelAssetId())) return false;
         PlayerSkinComponent skin = accessor.getComponent(entity, PlayerSkinComponent.getComponentType());
         if (skin != null && skin.getPlayerSkin() != null) return false;
-        com.hypixel.hytale.server.npc.entities.NPCEntity npc =
-                accessor.getComponent(entity, com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());
-        String own = npc != null && npc.getRole() != null ? npc.getRole().getAppearanceName() : null;
+        var role = Npcs.role(entity, accessor);
+        String own = role != null ? role.getAppearanceName() : null;
         if (own == null || PLAYER_MODEL.equals(own)) return false;
-        if (!com.hypixel.hytale.server.npc.entities.NPCEntity.setAppearance(entity, own, accessor)) return false;
+        if (!Npcs.setAppearance(entity, own, accessor)) return false;
         MobBattlePlugin.log("Morph: " + ChaosWand.nameOf(entity, accessor) + " had the bare player body (copied look lost in a restart), back to " + own);
         modelChanged(entity);
         return true;
@@ -292,11 +291,11 @@ public final class MorphWand {
      * javap), never a removal, so the client kept the old skin and the cleansed mob came out as a bare player body
      * (playtest 2026-10-13). ❌ Sending the removal (EntityViewer.queueRemove PlayerSkin) crashed every client that saw it:
      * "Removing PlayerSkin component isn't supported!" (client log, 2026-10-13). So the clients get the mob again from
-     * scratch instead ({@link SkinRespawnSystem}).
+     * scratch instead ({@link SkinRespawn}).
      */
     private static void dropSkin(Ref<EntityStore> entity, ComponentAccessor<EntityStore> accessor) {
         accessor.removeComponent(entity, PlayerSkinComponent.getComponentType());
-        SkinRespawnSystem.respawn(entity);
+        SkinRespawn.respawn(entity);
     }
 
     /**

@@ -14,7 +14,6 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import java.util.Set;
 
@@ -50,9 +49,8 @@ public class WeaponDamageSystem extends DamageEventSystem {
         if (damage.getAmount() <= FightManager.PROVOKE_DAMAGE * 2) return;
         Ref<EntityStore> attacker = damage.getSource() instanceof Damage.EntitySource source ? source.getRef() : null;
         if (attacker == null || !attacker.isValid() || attacker == chunk.getReferenceTo(index)) return;
-        NPCEntity npc = buffer.getComponent(attacker, NPCEntity.getComponentType());
-        if (npc == null) return;
-        float f = EquipWand.weaponFactor(npc);
+        if (!Npcs.isNpc(attacker, buffer)) return;
+        float f = EquipWand.weaponFactor(attacker, buffer);
         if (f != 1f) damage.setAmount(damage.getAmount() * f);
     }
 }

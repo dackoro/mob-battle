@@ -16,7 +16,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import javax.annotation.Nonnull;
 
@@ -50,9 +49,10 @@ public class KillInteraction extends SimpleInstantInteraction {
         if (stats == null) {
             return;
         }
-        NPCEntity npc = buffer.getComponent(target, NPCEntity.getComponentType());
+        boolean isNpc = Npcs.isNpc(target, buffer);
+        String role = Npcs.roleName(target, buffer);
         // A player's name too (it said "Killed target."), as the other wand messages do.
-        String name = npc != null ? npc.getRoleName() : ChaosWand.nameOf(target, buffer);
+        String name = role != null ? role : ChaosWand.nameOf(target, buffer);
         PlayerRef player = buffer.getComponent(self, PlayerRef.getComponentType());
         // Players only with /mobbattle killPlayers on (default off): the wand's error look and a message.
         if (!FxSettings.killPlayers && buffer.getComponent(target, PlayerRef.getComponentType()) != null) {
@@ -64,7 +64,7 @@ public class KillInteraction extends SimpleInstantInteraction {
             return;
         }
         // A Creative or invulnerable player can't die: no soul rip and no "Killed" for a death that never comes.
-        if (npc == null && PlayerFighters.cantDie(target, buffer)) {
+        if (!isNpc && PlayerFighters.cantDie(target, buffer)) {
             WandFx.onTarget(target, WandFx.FAIL, buffer);
             if (player != null) {
                 player.sendMessage(I18n.tr("chat.kill.cantDie").param("name", MobNames.message(ChaosWand.nameOf(target, buffer))).color("#ffcc55"));
@@ -72,7 +72,6 @@ public class KillInteraction extends SimpleInstantInteraction {
             return;
         }
         // NPCs get the soul rip first and die after /mobbattle killdelay; anything else dies right away.
-        boolean isNpc = npc != null;
         int hit = FxSettings.wandFx ? FxSettings.killHitDelayMs : 0;
         if (hit <= 0) {
             hitNow(target, self, isNpc, player, name, buffer);
@@ -82,7 +81,7 @@ public class KillInteraction extends SimpleInstantInteraction {
         // sound and the disintegration wait for it, like the Snap Wand's slam (snapHitDelay).
         var store = self.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown() || !target.isValid() || !BattleManager.isAlive(target, store)) return;
             hitNow(target, self.isValid() ? self : null, isNpc, player, name, store);
         }, hit, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -117,8 +116,8 @@ public class KillInteraction extends SimpleInstantInteraction {
             cause = DamageCause.getAssetMap().getIndex("Physical");
         }
         if (!FxSettings.killLoot) {
-            NPCEntity npc = buffer.getComponent(target, NPCEntity.getComponentType());
-            if (npc != null && npc.getRole() != null) npc.getRole().setDeathItemsDropped();
+            var noLoot = Npcs.role(target, buffer);
+            if (noLoot != null) noLoot.setDeathItemsDropped();
         }
         // With PvP off, vanilla PlayerDamageFilterSystem cancels any damage to a player whose source is a player, so the
         // Kill Wand never killed one (2026-10-12). The wand is an admin tool gated by killPlayers: on a player it hits

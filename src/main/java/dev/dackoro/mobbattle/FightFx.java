@@ -258,7 +258,7 @@ public final class FightFx {
         double y = floorBelow(center.y(), buffer).applyAsDouble(center.x(), center.z());
         y = Double.isFinite(y) ? y - 0.25 : center.y();
         float seconds = Math.max(2, KindFx.countdown(kind));
-        PlayerUtil.broadcastPacketToPlayers(buffer, new com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem(
+        PlayerUtil.broadcastPacketToPlayers(buffer, Packets.particles(
                 RUNE_CENTER_ID, new com.hypixel.hytale.protocol.Position(center.x(), y, center.z()), null, 1f, null, seconds));
         WandFx.burst(null, WandFx.CHAOS_SOUND, new org.joml.Vector3d(center.x(), y, center.z()), buffer);
     }
@@ -323,9 +323,9 @@ public final class FightFx {
             disc[0] = outer;
             disc[1] = ZONE_DISC_SEGMENTS;
             disc[2] = Math.max(0, outer - ring);
-            var packet = new com.hypixel.hytale.protocol.packets.player.DisplayDebug(com.hypixel.hytale.protocol.DebugShape.Disc,
+            var packet = Packets.debug(com.hypixel.hytale.protocol.DebugShape.Disc,
                     matrix, color, last ? 0.8f : (WAVE_STEP_MS + 30) / 1000f, flags, disc, last ? 0.45f : 0.6f);
-            world.scheduleAfter(() -> {
+            Tasks.onWorld(world, () -> {
                 if (!world.getEntityStore().getStore().isShutdown()) {
                     PlayerUtil.broadcastPacketToPlayers(world.getEntityStore().getStore(), packet);
                 }
@@ -600,13 +600,13 @@ public final class FightFx {
         disc[1] = ZONE_DISC_SEGMENTS;
         disc[2] = 0;
         var floor = new org.joml.Matrix4d().translate(c.x(), baseY + 0.1, c.z());
-        out.add(new com.hypixel.hytale.protocol.packets.player.DisplayDebug(com.hypixel.hytale.protocol.DebugShape.Disc,
+        out.add(Packets.debug(com.hypixel.hytale.protocol.DebugShape.Disc,
                 com.hypixel.hytale.math.matrix.Matrix4dUtil.asFloatData(floor), color, seconds, flags, disc,
                 ZONE_FLOOR_OPACITY));
         if (wall) {
             double h = FxSettings.pillarHeight;
             var m = new org.joml.Matrix4d().translate(c.x(), baseY + h / 2, c.z()).scale(radius * 2, h, radius * 2);
-            out.add(new com.hypixel.hytale.protocol.packets.player.DisplayDebug(com.hypixel.hytale.protocol.DebugShape.Cylinder,
+            out.add(Packets.debug(com.hypixel.hytale.protocol.DebugShape.Cylinder,
                     com.hypixel.hytale.math.matrix.Matrix4dUtil.asFloatData(m), color, seconds, flags, null,
                     ZONE_WALL_OPACITY));
         }
@@ -640,7 +640,7 @@ public final class FightFx {
             double y = ground.applyAsDouble(x, z);
             // ground() is 0.25 above the surface; unloaded columns use the center height.
             y = Double.isFinite(y) ? y - 0.25 : c.y();
-            out.add(new com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem(glowId,
+            out.add(Packets.particles(glowId,
                     new com.hypixel.hytale.protocol.Position(x, y, z), null, 1f, tint, seconds));
         }
     }
@@ -703,7 +703,7 @@ public final class FightFx {
         data[0] = TEAM_RING_OUTER;
         data[1] = TEAM_RING_SMOOTHNESS;
         data[2] = TEAM_RING_INNER;
-        player.getPacketHandler().write(new com.hypixel.hytale.protocol.packets.player.DisplayDebug(
+        player.getPacketHandler().write(Packets.debug(
                 com.hypixel.hytale.protocol.DebugShape.Disc, com.hypixel.hytale.math.matrix.Matrix4dUtil.asFloatData(m),
                 tint, TEAM_RING_MILLIS / 1000f, (byte) com.hypixel.hytale.server.core.modules.debug.DebugUtils.FLAG_NO_WIREFRAME,
                 data, TEAM_RING_OPACITY));
@@ -737,7 +737,7 @@ public final class FightFx {
         drawLaser(ownerId, from, to, rgb, buffer);
         var world = buffer.getExternalData().getWorld();
         for (int t = LASER_STEP_MILLIS; t < LASER_MILLIS; t += LASER_STEP_MILLIS) {
-            world.scheduleAfter(() -> {
+            Tasks.onWorld(world, () -> {
                 if (from.isValid() && to.isValid()) {
                     drawLaser(ownerId, from, to, rgb, world.getEntityStore().getStore());
                 }
@@ -954,7 +954,7 @@ public final class FightFx {
             busyUntil = TITLE_BUSY_UNTIL.getOrDefault(id, now);
         }
         TITLE_SCHEDULED.add(id);
-        com.hypixel.hytale.server.core.HytaleServer.SCHEDULED_EXECUTOR.schedule(
+        Tasks.timer().schedule(
                 () -> flushTitle(player), Math.max(1, busyUntil - now), java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 

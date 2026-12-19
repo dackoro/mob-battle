@@ -53,7 +53,7 @@ public class HealAreaInteraction extends SimpleInstantInteraction {
         // The wave and the heal go when the slam hits (as the Snap Wand's).
         var store = caster.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown() || !caster.isValid()) return;
             burst(player, caster, store);
         }, FxSettings.snapHitDelayMs, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -96,7 +96,7 @@ public class HealAreaInteraction extends SimpleInstantInteraction {
             }
             for (Ref<EntityStore> r : group) WandFx.onTarget(r, WandFx.BUFF_LIGHT + light + WandFx.lightHeight(r, acc), acc);
             var store = group.get(0).getStore();
-            store.getExternalData().getWorld().scheduleAfter(() -> {
+            Tasks.onWorld(store.getExternalData().getWorld(), () -> {
                 if (store.isShutdown()) return;
                 for (Ref<EntityStore> r : group) if (r.isValid()) HealInteraction.healNow(r, store);
             }, HealInteraction.LIGHT_LANDS_MS, java.util.concurrent.TimeUnit.MILLISECONDS);

@@ -7,7 +7,6 @@ import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -84,9 +83,9 @@ final class ThumbnailTest {
             return;
         }
         List<ThumbnailCache.Piece> pieces = ThumbnailCache.piecesOf(model);
-        NPCEntity npc = store.getComponent(target, NPCEntity.getComponentType());
+        String role = Npcs.roleName(target, store);
         PlayerRef pr = store.getComponent(target, PlayerRef.getComponentType());
-        String name = npc != null ? npc.getRoleName() : pr != null ? pr.getUsername() : model.getModelAssetId();
+        String name = role != null ? role : pr != null ? pr.getUsername() : model.getModelAssetId();
         boolean gradient = model.getGradientSet() != null;
         ThumbnailCache.PoseChoice pose = ThumbnailCache.poseOf(model, opt.pose(), opt.t());
         if (pose == null && !"bind".equalsIgnoreCase(opt.pose()) && !"auto".equalsIgnoreCase(opt.pose())) {

@@ -493,7 +493,7 @@ final class Buffs {
         falling.count++;
         Store<EntityStore> store = mob.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             // Taken off (cancelFalling) while it came down: it doesn't land.
             if (FALLING.get(mob) != falling) return;
             if (--falling.count <= 0) FALLING.remove(mob, falling);
@@ -1123,11 +1123,11 @@ final class Buffs {
         store.getExternalData().getWorld().execute(() -> task.accept(store));
     }
 
-    /** {@link #run} {@code ms} later; World.scheduleAfter drops it if the world closed meanwhile. */
+    /** {@link #run} {@code ms} later; Tasks.onWorld drops it if the world closed meanwhile. */
     private static void runLater(Ref<EntityStore> mob, java.util.function.Consumer<Store<EntityStore>> task, long ms) {
         Store<EntityStore> store = mob.getStore();
         if (store.isShutdown()) return;
-        store.getExternalData().getWorld().scheduleAfter(() -> {
+        Tasks.onWorld(store.getExternalData().getWorld(), () -> {
             if (!store.isShutdown()) task.accept(store);
         }, ms, java.util.concurrent.TimeUnit.MILLISECONDS);
     }

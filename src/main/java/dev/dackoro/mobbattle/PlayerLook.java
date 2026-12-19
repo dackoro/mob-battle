@@ -69,40 +69,40 @@ final class PlayerLook {
         // Face, mouth and ears are just an id in the skin (no color) and use the Skin gradient: they take the body's
         // skin tone (playtest 2026-10-16: the face came out white). Hair-tinted parts without a color take the haircut's.
         Tones tones = new Tones(colorOf(skin.bodyCharacteristic), colorOf(skin.haircut));
-        add(out, tones, reg.getBodyCharacteristics(), skin.bodyCharacteristic);
-        add(out, tones, reg.getUnderwear(), skin.underwear);
-        add(out, tones, reg.getFaces(), skin.face);
-        add(out, tones, reg.getEyes(), skin.eyes);
-        add(out, tones, reg.getMouths(), skin.mouth);
-        add(out, tones, reg.getEyebrows(), skin.eyebrows);
-        add(out, tones, reg.getFacialHairs(), skin.facialHair);
-        add(out, tones, reg.getSkinFeatures(), skin.skinFeature);
+        add(out, tones, SkinParts.BODY_CHARACTERISTIC.of(reg), skin.bodyCharacteristic);
+        add(out, tones, SkinParts.UNDERWEAR.of(reg), skin.underwear);
+        add(out, tones, SkinParts.FACE.of(reg), skin.face);
+        add(out, tones, SkinParts.EYES.of(reg), skin.eyes);
+        add(out, tones, SkinParts.MOUTH.of(reg), skin.mouth);
+        add(out, tones, SkinParts.EYEBROWS.of(reg), skin.eyebrows);
+        add(out, tones, SkinParts.FACIAL_HAIR.of(reg), skin.facialHair);
+        add(out, tones, SkinParts.SKIN_FEATURE.of(reg), skin.skinFeature);
 
-        PlayerSkinPart hat = partOf(reg.getHeadAccessories(), skin.headAccessory);
+        PlayerSkinPart hat = partOf(SkinParts.HEAD_ACCESSORY.of(reg), skin.headAccessory);
         PlayerSkinPart.HeadAccessoryType hatType = hat != null ? hat.getHeadAccessoryType() : null;
         if (hatType != PlayerSkinPart.HeadAccessoryType.FullyCovering) {
-            add(out, tones, reg.getEars(), skin.ears);
+            add(out, tones, SkinParts.EARS.of(reg), skin.ears);
             String haircut = skin.haircut;
-            PlayerSkinPart hair = partOf(reg.getHaircuts(), haircut);
+            PlayerSkinPart hair = partOf(SkinParts.HAIRCUT.of(reg), haircut);
             if (hair != null && hatType == PlayerSkinPart.HeadAccessoryType.HalfCovering && hair.doesRequireGenericHaircut()
                     && hair.getHairType() != null) {
                 // the hat squashes this haircut: the generic one of the same length, same color
                 String[] bits = haircut.split("\\.");
                 String generic = "Generic" + hair.getHairType().name();
-                if (reg.getHaircuts().containsKey(generic)) haircut = generic + (bits.length > 1 ? "." + bits[1] : "");
+                if (SkinParts.HAIRCUT.of(reg).containsKey(generic)) haircut = generic + (bits.length > 1 ? "." + bits[1] : "");
             }
-            add(out, tones, reg.getHaircuts(), haircut);
-            add(out, tones, reg.getEarAccessories(), skin.earAccessory);
+            add(out, tones, SkinParts.HAIRCUT.of(reg), haircut);
+            add(out, tones, SkinParts.EAR_ACCESSORY.of(reg), skin.earAccessory);
         }
-        add(out, tones, reg.getHeadAccessories(), skin.headAccessory);
-        add(out, tones, reg.getFaceAccessories(), skin.faceAccessory);
-        add(out, tones, reg.getUndertops(), skin.undertop);
-        add(out, tones, reg.getOvertops(), skin.overtop);
-        add(out, tones, reg.getPants(), skin.pants);
-        add(out, tones, reg.getOverpants(), skin.overpants);
-        add(out, tones, reg.getShoes(), skin.shoes);
-        add(out, tones, reg.getGloves(), skin.gloves);
-        add(out, tones, reg.getCapes(), skin.cape);
+        add(out, tones, SkinParts.HEAD_ACCESSORY.of(reg), skin.headAccessory);
+        add(out, tones, SkinParts.FACE_ACCESSORY.of(reg), skin.faceAccessory);
+        add(out, tones, SkinParts.UNDERTOP.of(reg), skin.undertop);
+        add(out, tones, SkinParts.OVERTOP.of(reg), skin.overtop);
+        add(out, tones, SkinParts.PANTS.of(reg), skin.pants);
+        add(out, tones, SkinParts.OVERPANTS.of(reg), skin.overpants);
+        add(out, tones, SkinParts.SHOES.of(reg), skin.shoes);
+        add(out, tones, SkinParts.GLOVES.of(reg), skin.gloves);
+        add(out, tones, SkinParts.CAPE.of(reg), skin.cape);
         return out;
     }
 

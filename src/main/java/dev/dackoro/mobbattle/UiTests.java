@@ -6,7 +6,6 @@ import com.hypixel.hytale.protocol.packets.setup.AssetFinalize;
 import com.hypixel.hytale.protocol.packets.setup.AssetInitialize;
 import com.hypixel.hytale.protocol.packets.setup.AssetPart;
 import com.hypixel.hytale.protocol.packets.setup.RequestCommonAssetsRebuild;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.asset.common.CommonAsset;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -123,7 +122,7 @@ final class UiTests {
                 + " 1.5 s after it. Did a freeze show?", OK);
         MobBattlePlugin.log("[uitest] send test for " + pr.getUsername() + ": " + a + ", " + b + " (+ rebuild), late " + late);
         World world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (!me.isValid()) return;
             show(pr, me, store, "MobBattle/SendTest.ui", ui -> {
                 ui.set("#S0Img.AssetPath", a);
@@ -133,7 +132,7 @@ final class UiTests {
                 ui.set("#Info.Text", "A colored picture = that way works for one player. A red X or an empty box = it did not arrive.");
             }, ms);
             // the 4th picture only now, with the screen already showing its path
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            Tasks.timer().schedule(() -> {
                 try {
                     if (pr.isValid()) packets(pr.getPacketHandler(), new RuntimeCommonAsset(prefix + late, picture(new Color(224, 128, 32), 2)));
                 } catch (Exception e) {
@@ -191,7 +190,7 @@ final class UiTests {
         TestHud hud = new TestHud(pr, file, fill);
         huds.addCustomHud(pr, hud);
         World world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (!me.isValid()) return;
             Player now = store.getComponent(me, Player.getComponentType());
             if (now != null && now.getHudManager().getCustomHud(KEY) == hud) now.getHudManager().removeCustomHud(pr, KEY);

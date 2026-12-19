@@ -8,7 +8,6 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 
 import java.util.Map;
@@ -45,7 +44,7 @@ public class FightTickSystem extends EntityTickingSystem<EntityStore> {
 
     @Override
     public Query<EntityStore> getQuery() {
-        return NPCEntity.getComponentType();
+        return Npcs.type();
     }
 
     @Override
@@ -260,8 +259,7 @@ public class FightTickSystem extends EntityTickingSystem<EntityStore> {
      * RoleChangeSystem gives a changed mob; the mob simply stays in the world afterwards.
      */
     private static void keepFromDespawn(Ref<EntityStore> self, CommandBuffer<EntityStore> buffer) {
-        NPCEntity npc = buffer.getComponent(self, NPCEntity.getComponentType());
-        if (npc != null && npc.getSpawnConfiguration() != Integer.MIN_VALUE) npc.setSpawnConfiguration(Integer.MIN_VALUE);
+        if (Npcs.spawnConfiguration(self, buffer) != Integer.MIN_VALUE) Npcs.setSpawnConfiguration(self, buffer, Integer.MIN_VALUE);
     }
 
     /** Winners and the timeout are checked once per second per world by BattleLifecycleSystem. */

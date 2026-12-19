@@ -18,7 +18,6 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.systems.NPCDamageSystems;
 
 import java.util.Set;
@@ -47,8 +46,8 @@ public class FightDamageSystem extends DamageEventSystem {
     }
 
     private static String roleOf(Ref<EntityStore> ref, CommandBuffer<EntityStore> buffer) {
-        NPCEntity npc = ref.isValid() ? buffer.getComponent(ref, NPCEntity.getComponentType()) : null;
-        return npc != null ? npc.getRoleName() : "?";
+        String role = Npcs.roleName(ref, buffer);
+        return role != null ? role : "?";
     }
 
     @Override
@@ -58,7 +57,7 @@ public class FightDamageSystem extends DamageEventSystem {
 
     @Override
     public Query<EntityStore> getQuery() {
-        return NPCEntity.getComponentType();
+        return Npcs.type();
     }
 
     @Override
@@ -157,7 +156,7 @@ public class FightDamageSystem extends DamageEventSystem {
         Ref<EntityStore> attackerRef = source.getRef();
         // No attacker entity: nothing battle-related below (and the concurrent maps reject a null key).
         if (attackerRef == null) return;
-        if (attackerRef.isValid() && buffer.getComponent(attackerRef, NPCEntity.getComponentType()) != null
+        if (attackerRef.isValid() && Npcs.isNpc(attackerRef, buffer)
                 && BattleManager.blocksDamage(attackerRef, victim)) {
             damage.setCancelled(true);
             return;

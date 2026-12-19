@@ -17,7 +17,6 @@ import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.system.ModelSystems;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.movement.controllers.MotionController;
 import com.hypixel.hytale.server.npc.movement.controllers.MotionControllerWalk;
 import com.hypixel.hytale.server.npc.role.Role;
@@ -131,8 +130,7 @@ public class BuffJump extends RefChangeSystem<EntityStore, ModelComponent> {
     /** A mob's size changed (Buffs, world thread): its walk jump and climb heights and its top speed follow. Players: nothing. */
     static void npc(Ref<EntityStore> mob, float size, float speedBuff, ComponentAccessor<EntityStore> accessor) {
         if (JUMP_HEIGHT == null || CLIMB_HEIGHT == null || CONTROLLERS == null || failed || !mob.isValid()) return;
-        NPCEntity npc = accessor.getComponent(mob, NPCEntity.getComponentType());
-        Role role = npc != null ? npc.getRole() : null;
+        Role role = Npcs.role(mob, accessor);
         if (role == null) return;
         try {
             @SuppressWarnings("unchecked")

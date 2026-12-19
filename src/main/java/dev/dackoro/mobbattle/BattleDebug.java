@@ -4,7 +4,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.support.CombatSupport;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
@@ -35,7 +34,7 @@ final class BattleDebug {
         var pos = ChaosWand.positionOf(playerRef, store);
         if (pos == null) return;
         var npcs = com.hypixel.hytale.server.core.util.TargetUtil.getAllEntitiesInSphere(pos, 20, store).stream()
-                .filter(ref -> ref.isValid() && store.getComponent(ref, NPCEntity.getComponentType()) != null)
+                .filter(ref -> ref.isValid() && Npcs.isNpc(ref, store))
                 .sorted(java.util.Comparator.comparingDouble(ref -> {
                     var p = ChaosWand.positionOf(ref, store);
                     return p == null ? Double.MAX_VALUE : p.distanceSquared(pos);
@@ -50,7 +49,7 @@ final class BattleDebug {
         send(playerRef, store, "Battle debug: " + npcs.size() + " NPCs; snapshots now, +2s, +4s. Hit log for 10s (max 100). No AI changes.");
         snapshot(playerRef, store, npcs, 0);
         for (int seconds : new int[]{2, 4}) {
-            world.scheduleAfter(() -> snapshot(playerRef, store, npcs, seconds), seconds, TimeUnit.SECONDS);
+            Tasks.onWorld(world, () -> snapshot(playerRef, store, npcs, seconds), seconds, TimeUnit.SECONDS);
         }
     }
 

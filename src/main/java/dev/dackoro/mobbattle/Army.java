@@ -621,7 +621,6 @@ final class Army {
         });
         if (byOwner.isEmpty()) return;
         var tType = com.hypixel.hytale.server.core.modules.entity.component.TransformComponent.getComponentType();
-        var npcType = com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType();
         java.util.concurrent.ThreadLocalRandom rnd = java.util.concurrent.ThreadLocalRandom.current();
         byOwner.forEach((owner, mobs) -> {
             regroup(owner, mobs, store);
@@ -646,16 +645,15 @@ final class Army {
             }
             for (Ref<EntityStore> npc : mobs) {
                 if (!BattleManager.isAlive(npc, store)) continue;
-                var entity = store.getComponent(npc, npcType);
                 var t = store.getComponent(npc, tType);
-                if (entity == null || t == null) continue;
+                if (t == null || !Npcs.isNpc(npc, store)) continue;
                 if (waits && !inBattle(npc)) {
-                    if (isFree(npc, store)) entity.setLeashPoint(new org.joml.Vector3d(t.getPosition()));
+                    if (isFree(npc, store)) Npcs.setLeashPoint(npc, store, new org.joml.Vector3d(t.getPosition()));
                     continue;
                 }
                 // Home = the owner only while it isn't fighting: a fighting mob's leash point is where it stands
                 // (ChaseSupport), else the soft leash pulled it back to the owner 20-30 blocks into a chase.
-                if (isFree(npc, store) && !inBattle(npc)) entity.setLeashPoint(new org.joml.Vector3d(p));
+                if (isFree(npc, store) && !inBattle(npc)) Npcs.setLeashPoint(npc, store, new org.joml.Vector3d(p));
                 // A battle member stays in its battle (audit 2026-10-14: an army summon in a royale was pulled out to
                 // its owner every second and the arena wall pulled it back).
                 if (inBattle(npc) || !isFree(npc, store)

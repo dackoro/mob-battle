@@ -13,7 +13,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import javax.annotation.Nonnull;
 
@@ -150,7 +149,7 @@ public class SelectFighterInteraction extends SimpleInstantInteraction {
                 com.hypixel.hytale.protocol.AnimationSlot.Action, "MobBattle_SnapWand", "SnapSlam", buffer);
         var store = me.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown() || !me.isValid()) return;
             org.joml.Vector3d at = ChaosWand.positionOf(me, store);
             if (at != null) {
@@ -203,14 +202,14 @@ public class SelectFighterInteraction extends SimpleInstantInteraction {
     }
 
     private static boolean isLivingNpc(Ref<EntityStore> ref, CommandBuffer<EntityStore> buffer) {
-        return ref != null && ref.isValid() && buffer.getComponent(ref, NPCEntity.getComponentType()) != null
+        return ref != null && ref.isValid() && Npcs.isNpc(ref, buffer)
                 && BattleManager.isAlive(ref, buffer);
     }
 
     private static String nameOf(Ref<EntityStore> ref, CommandBuffer<EntityStore> buffer) {
-        NPCEntity npc = buffer.getComponent(ref, NPCEntity.getComponentType());
-        if (npc != null && npc.getRoleName() != null) {
-            return npc.getRoleName();
+        String role = Npcs.roleName(ref, buffer);
+        if (role != null) {
+            return role;
         }
         String name = EntityUtils.getEntityName(ref, buffer);
         return name != null ? name : "mob";

@@ -274,7 +274,7 @@ final class LookKeeper {
     }
 
     private static void touchLater(Ref<EntityStore> ref, long ms) {
-        com.hypixel.hytale.server.core.HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> touched(ref),
+        Tasks.timer().schedule(() -> touched(ref),
                 ms, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
@@ -403,7 +403,7 @@ final class LookKeeper {
     /** Second half of a re-send: the look goes back on, if the mob is still tracked with it and alive. */
     private static void resendLater(Ref<EntityStore> ref, Tracked t, Store<EntityStore> store) {
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             t.pending = false;
             if (store.isShutdown() || !ref.isValid() || TRACKED.get(ref) != t
                     || store.getComponent(ref, DeathComponent.getComponentType()) != null) {

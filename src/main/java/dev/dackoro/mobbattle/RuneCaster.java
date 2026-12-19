@@ -23,7 +23,6 @@ import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.modules.physics.util.PhysicsMath;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.interactions.NPCInteractionSimulationHandler;
 import org.joml.Vector3d;
 
@@ -419,7 +418,7 @@ final class RuneCaster {
 
     private static void tryCast(Ref<EntityStore> mob, Caster c, long now, Store<EntityStore> store) {
         if (now - c.lastCast < MIN_GAP_MS) return;
-        if (store.getComponent(mob, NPCEntity.getComponentType()) == null) return;
+        if (!Npcs.isNpc(mob, store)) return;
         if (store.getComponent(mob, DeathComponent.getComponentType()) != null) return;
         Ref<EntityStore> target = targetOf(mob, store);
         if (target == null) return;

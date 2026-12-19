@@ -9,7 +9,6 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
@@ -365,7 +364,7 @@ final class ApplyCommand {
     }
 
     private static boolean isLiving(Ref<EntityStore> r, Store<EntityStore> store) {
-        return (store.getComponent(r, NPCEntity.getComponentType()) != null || PlayerFighters.isPlayer(r, store))
+        return (Npcs.isNpc(r, store) || PlayerFighters.isPlayer(r, store))
                 && BattleManager.isAlive(r, store);
     }
 
@@ -414,7 +413,7 @@ final class ApplyCommand {
     private static String apply(Ref<EntityStore> t, String action, String value, PlayerRef sender, Ref<EntityStore> me,
                                 Ref<EntityStore> armyOwner, Store<EntityStore> store, List<Ref<EntityStore>> cleansed,
                                 List<String> cleanseFx) {
-        boolean npc = store.getComponent(t, NPCEntity.getComponentType()) != null;
+        boolean npc = Npcs.isNpc(t, store);
         switch (action) {
             case "buff" -> {
                 Buffs.cancelFalling(t);
@@ -455,9 +454,8 @@ final class ApplyCommand {
                 if (Kits.apply(t, Kits.get(value), store) == null) return "not a mob";
             }
             case "equip", "unequip" -> {
-                NPCEntity mob = store.getComponent(t, NPCEntity.getComponentType());
-                if (mob == null || mob.getInventory() == null) return "not a mob";
-                return equip(t, mob, action.equals("equip") ? findItem(value) : null, store);
+                if (!Npcs.isNpc(t, store)) return "not a mob";
+                return equip(t, Npcs.roleName(t, store), action.equals("equip") ? findItem(value) : null, store);
             }
             case "unmorph" -> {
                 if (!MorphWand.restore(t, store)) return "not morphed";
@@ -478,7 +476,7 @@ final class ApplyCommand {
                     if (armyOwner == t) return "can't lead itself";
                     PlayerRef op = store.getComponent(armyOwner, PlayerRef.getComponentType());
                     var uuid = store.getComponent(armyOwner, com.hypixel.hytale.server.core.entity.UUIDComponent.getComponentType());
-                    if (op == null && (uuid == null || store.getComponent(armyOwner, NPCEntity.getComponentType()) == null)) return "the leader is not a player or a mob";
+                    if (op == null && (uuid == null || !Npcs.isNpc(armyOwner, store))) return "the leader is not a player or a mob";
                     leader = op == null;
                     ownerId = op != null ? op.getUuid() : uuid.getUuid();
                     ownerRef = armyOwner;
@@ -540,10 +538,10 @@ final class ApplyCommand {
      * Puts an item on a mob as vanilla NPC roles do (InventoryHelper: armor into its armor slots, anything else into
      * its hand), or with item null empties its hand and armor. World thread.
      */
-    private static String equip(Ref<EntityStore> t, NPCEntity mob, String item, Store<EntityStore> store) {
+    private static String equip(Ref<EntityStore> t, String role, String item, Store<EntityStore> store) {
         // The Equipment Wand's slots (every slot of a hand, so a role switching slots keeps showing it). A training
         // dummy's hands stay: its attacks are written for its own weapon.
-        boolean fixed = EquipWand.fixedHands(mob.getRoleName());
+        boolean fixed = EquipWand.fixedHands(role);
         if (item == null) {
             for (int i = fixed ? 2 : 0; i < EquipWand.SLOTS.length; i++) {
                 if (i != 1 || EquipWand.hasOffHand(t, store)) EquipWand.set(t, i, null, store);

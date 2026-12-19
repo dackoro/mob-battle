@@ -10,7 +10,6 @@ import com.hypixel.hytale.component.system.RefChangeSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 /**
  * Battle kill count: when a battle NPC dies, the entity behind its killing hit (DeathComponent.getDeathInfo, the
@@ -27,7 +26,7 @@ public class KillTracker extends RefChangeSystem<EntityStore, DeathComponent> {
 
     @Override
     public Query<EntityStore> getQuery() {
-        return NPCEntity.getComponentType();
+        return Npcs.type();
     }
 
     @Override
@@ -43,8 +42,8 @@ public class KillTracker extends RefChangeSystem<EntityStore, DeathComponent> {
         }
         // battleLoot off: the corpse drops nothing (vanilla DropDeathItems ticks on the corpse and skips a marked role)
         if (!FxSettings.battleLoot) {
-            NPCEntity npc = buffer.getComponent(victim, NPCEntity.getComponentType());
-            if (npc != null && npc.getRole() != null) npc.getRole().setDeathItemsDropped();
+            var noLoot = Npcs.role(victim, buffer);
+            if (noLoot != null) noLoot.setDeathItemsDropped();
         }
         BattleManager.Battle battle = BattleManager.battleOf(victim);
         // endSlowMo: starts at the final blow, not at the next once-a-second winner check

@@ -322,7 +322,7 @@ public final class SummonList {
             }
             if (next < plan.size()) {
                 var world = store.getExternalData().getWorld();
-                world.scheduleAfter(this,
+                Tasks.onWorld(world, this,
                         SPAWN_STEP_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
                 return;
             }
@@ -422,7 +422,7 @@ public final class SummonList {
         if ((toLook.isEmpty() || look == null) && toArmy.isEmpty() && toKit.isEmpty()) return;
         var world = store.getExternalData().getWorld();
         java.util.UUID id = player.getUuid();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown()) return;
             // Each entry's kit (Kits: one random option per slot, per mob).
             for (Map.Entry<Ref<EntityStore>, String> e : toKit) {

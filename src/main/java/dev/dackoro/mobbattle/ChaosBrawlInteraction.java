@@ -10,7 +10,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import javax.annotation.Nonnull;
@@ -36,7 +35,7 @@ public class ChaosBrawlInteraction extends SimpleInstantInteraction {
         }
         Ref<EntityStore> target = context.getTargetEntity();
         boolean onNpc = target != null && target.isValid()
-                && buffer.getComponent(target, NPCEntity.getComponentType()) != null;
+                && Npcs.isNpc(target, buffer);
         Vector3d center = ChaosWand.positionOf(onNpc ? target : context.getEntity(), buffer);
         if (center != null) {
             ChaosWand.brawl(player, context.getEntity(), center, buffer);

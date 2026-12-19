@@ -2,7 +2,6 @@ package dev.dackoro.mobbattle;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.asset.common.CommonAsset;
 import com.hypixel.hytale.server.core.asset.common.CommonAssetRegistry;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
@@ -290,7 +289,7 @@ final class MorphHologram {
     private static void startChecks() {
         if (checking || stopped) return;
         checking = true;
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(MorphHologram::check, CHECK_MS, TimeUnit.MILLISECONDS);
+        Tasks.timer().schedule(MorphHologram::check, CHECK_MS, TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -321,7 +320,7 @@ final class MorphHologram {
                 MobBattlePlugin.log("Hologram check failed: " + e);
             }
         }
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(MorphHologram::check, CHECK_MS, TimeUnit.MILLISECONDS);
+        Tasks.timer().schedule(MorphHologram::check, CHECK_MS, TimeUnit.MILLISECONDS);
     }
 
     // ---- the model ----
@@ -362,12 +361,7 @@ final class MorphHologram {
             PlayerRef owner = store.getComponent(me, PlayerRef.getComponentType());
             next.add(new ModelAttachment(holoModelOf(owner != null ? owner.getUuid() : null), texture, null, null, 1.0));
         }
-        Model model = new Model(base.getModelAssetId(), base.getScale(), base.getRandomAttachmentIds(),
-                next.toArray(new ModelAttachment[0]), base.getBoundingBox(), base.getModel(), base.getTexture(),
-                base.getGradientSet(), base.getGradientId(), base.getEyeHeight(), base.getCrouchOffset(),
-                base.getSittingOffset(), base.getSleepingOffset(), base.getAnimationSetMap(), base.getCamera(),
-                base.getLight(), base.getParticles(), base.getTrails(), base.getPhysicsValues(), base.getDetailBoxes(),
-                base.getPhobia(), base.getPhobiaModelAssetId());
+        Model model = Compat.INSTANCE.withLook(base, next.toArray(new ModelAttachment[0]), base.getTexture());
         store.putComponent(me, ModelComponent.getComponentType(), new ModelComponent(model));
         // panel off in a player look: the client builds the clothes from the skin again
         if (look && texture == null) skin.setNetworkOutdated();
@@ -461,7 +455,7 @@ final class MorphHologram {
                 ThumbnailCache.markHologram(modelId, plain, png.length);
                 MobBattlePlugin.log("Hologram texture for " + modelId + " registered on demand (" + MobBattlePlugin.size(png.length)
                         + ", " + MobBattlePlugin.took(t0) + ").");
-                HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> refresh(player), LIVE_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
+                Tasks.timer().schedule(() -> refresh(player), LIVE_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
             } catch (Exception e) {
                 MobBattlePlugin.log("Hologram texture for " + modelId + " failed: " + e);
             }
@@ -496,7 +490,7 @@ final class MorphHologram {
                 ThumbnailCache.markHologram(id, plain, png.length);
                 MobBattlePlugin.log("Hologram texture for a player look registered on demand (" + MobBattlePlugin.size(png.length)
                         + ", " + MobBattlePlugin.took(t0) + ").");
-                HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> refresh(player), LIVE_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
+                Tasks.timer().schedule(() -> refresh(player), LIVE_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
             } catch (Exception e) {
                 MobBattlePlugin.log("Hologram texture for a player look failed: " + e);
             }
@@ -645,6 +639,11 @@ final class MorphHologram {
         @Override
         protected java.util.concurrent.CompletableFuture<byte[]> getBlob0() {
             return java.util.concurrent.CompletableFuture.completedFuture(png);
+        }
+
+        /** Abstract since 0.8; no @Override so it still builds against 0.7 (see RuntimeCommonAsset). */
+        protected java.lang.foreign.MemorySegment readBlobPrefix(int length) {
+            return RuntimeCommonAsset.prefix(png, length);
         }
     }
 }

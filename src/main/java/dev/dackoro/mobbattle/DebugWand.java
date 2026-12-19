@@ -20,7 +20,6 @@ import com.hypixel.hytale.server.core.modules.entitystats.asset.EntityStatType;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import java.io.IOException;
@@ -439,8 +438,7 @@ final class DebugWand {
     }
 
     private static String roleOf(Ref<EntityStore> mob, ComponentAccessor<EntityStore> buffer) {
-        NPCEntity npc = buffer.getComponent(mob, NPCEntity.getComponentType());
-        return npc == null ? null : npc.getRoleName();
+        return Npcs.roleName(mob, buffer);
     }
 
     private static String statText(Ref<EntityStore> mob, ComponentAccessor<EntityStore> buffer, String id) {

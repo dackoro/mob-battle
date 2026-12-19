@@ -53,7 +53,13 @@ final class EquipWand {
         return s == null ? null : s.clone();
     }
 
+    /**
+     * The mob's legacy Inventory (LivingEntity), still on the NPCEntity shell in 0.8. The only NPCEntity use left
+     * outside the compat layer; it goes with the move to the inventory components.
+     */
+    @SuppressWarnings("removal")
     static Inventory inventory(Ref<EntityStore> mob, ComponentAccessor<EntityStore> acc) {
+        if (mob == null || !mob.isValid()) return null;
         NPCEntity npc = acc.getComponent(mob, NPCEntity.getComponentType());
         return npc != null ? npc.getInventory() : null;
     }
@@ -267,11 +273,11 @@ final class EquipWand {
      * MIN_FACTOR..MAX_FACTOR. A missing or hitless item counts as a fist (FIST_POWER); the role's own weapon, or a
      * caster item on either side, gives 1.
      */
-    static float weaponFactor(NPCEntity npc) {
-        Inventory inv = npc.getInventory();
+    static float weaponFactor(Ref<EntityStore> mob, ComponentAccessor<EntityStore> acc) {
+        Inventory inv = inventory(mob, acc);
         if (inv == null) return 1f;
         String held = idOf(inv.getActiveHotbarItem());
-        String base = roleWeapon(npc);
+        String base = roleWeapon(mob, acc);
         if (java.util.Objects.equals(held, base) || casterItem(held) || casterItem(base)) return 1f;
         float h = power(held), b = power(base);
         if (h <= 0) h = FIST_POWER;
@@ -280,9 +286,10 @@ final class EquipWand {
     }
 
     /** The role's first hotbar item (Role.hotbarItems), cached per role name; null = none. */
-    private static String roleWeapon(NPCEntity npc) {
-        String role = npc.getRoleName();
+    private static String roleWeapon(Ref<EntityStore> mob, ComponentAccessor<EntityStore> acc) {
+        String role = Npcs.roleName(mob, acc);
         if (role == null) return null;
+        com.hypixel.hytale.server.npc.role.Role roleObj = Npcs.role(mob, acc);
         String w = ROLE_WEAPON.computeIfAbsent(role, r -> {
             try {
                 if (hotbarF == null) {
@@ -290,7 +297,7 @@ final class EquipWand {
                     h.setAccessible(true);
                     hotbarF = h;
                 }
-                String[] items = npc.getRole() != null ? (String[]) hotbarF.get(npc.getRole()) : null;
+                String[] items = roleObj != null ? (String[]) hotbarF.get(roleObj) : null;
                 return items != null && items.length > 0 && items[0] != null ? items[0] : "";
             } catch (ReflectiveOperationException | RuntimeException e) {
                 return "";
@@ -310,9 +317,9 @@ final class EquipWand {
      * role's default off hand slot active), armor pieces; everything else emptied. False when the role can't be read.
      */
     static boolean restore(Ref<EntityStore> mob, ComponentAccessor<EntityStore> acc) {
-        NPCEntity npc = acc.getComponent(mob, NPCEntity.getComponentType());
-        Inventory inv = npc != null ? npc.getInventory() : null;
-        if (inv == null || npc.getRole() == null || reflectFailed) return false;
+        Inventory inv = inventory(mob, acc);
+        Object role = Npcs.role(mob, acc);
+        if (inv == null || role == null || reflectFailed) return false;
         String[] hotbar, off, armorIds;
         byte defaultOff;
         try {
@@ -326,7 +333,6 @@ final class EquipWand {
                 defaultOffF = d;
                 hotbarF = h;
             }
-            Object role = npc.getRole();
             hotbar = (String[]) hotbarF.get(role);
             off = (String[]) offHandF.get(role);
             armorIds = (String[]) armorF.get(role);
@@ -521,7 +527,7 @@ final class EquipWand {
         });
         if (!mobs.isEmpty()) {
             var store = me.getStore();
-            store.getExternalData().getWorld().scheduleAfter(() -> {
+            Tasks.onWorld(store.getExternalData().getWorld(), () -> {
                 if (kept[0] > 0 && player.isValid()) {
                     player.sendMessage(I18n.tr("chat.equip.areakept").param("n", kept[0]).color("#ffcc55"));
                 }
@@ -534,9 +540,8 @@ final class EquipWand {
     static String dump(Ref<EntityStore> mob, ComponentAccessor<EntityStore> acc) {
         Inventory inv = inventory(mob, acc);
         if (inv == null) return "no inventory";
-        NPCEntity npc = acc.getComponent(mob, NPCEntity.getComponentType());
         return "hotbar " + slots(inv.getHotbar(), inv.getActiveHotbarSlot()) + " | off " + slots(inv.getUtility(), inv.getActiveUtilitySlot())
-                + " | role weapon " + (npc != null ? roleWeapon(npc) : null) + ", weapon factor x" + (npc != null ? weaponFactor(npc) : 1f);
+                + " | role weapon " + roleWeapon(mob, acc) + ", weapon factor x" + weaponFactor(mob, acc);
     }
 
     private static String slots(com.hypixel.hytale.server.core.inventory.container.ItemContainer box, int active) {
@@ -552,8 +557,8 @@ final class EquipWand {
     }
 
     static String nameOf(Ref<EntityStore> mob, ComponentAccessor<EntityStore> acc) {
-        NPCEntity npc = acc.getComponent(mob, NPCEntity.getComponentType());
-        return npc != null ? npc.getRoleName() : "?";
+        String role = Npcs.roleName(mob, acc);
+        return role != null ? role : "?";
     }
 
     /** "Weapon_Sword_Iron, -, Armor_Iron_Head, ..." in slot order (chat and test lines; ids are not translated). */
@@ -635,7 +640,7 @@ final class EquipWand {
             if (player == null) return;
             // the wave goes when the slam hits, as the other wands' held clicks
             var store = me.getStore();
-            store.getExternalData().getWorld().scheduleAfter(() -> {
+            Tasks.onWorld(store.getExternalData().getWorld(), () -> {
                 if (!store.isShutdown() && me.isValid()) pasteArea(player, me, store);
             }, FxSettings.snapHitDelayMs, java.util.concurrent.TimeUnit.MILLISECONDS);
         }

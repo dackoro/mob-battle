@@ -8,7 +8,6 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 /**
  * A battle mob unloaded with its chunk (no player near it any more) is not dead: without this, checkWinner would
@@ -20,7 +19,7 @@ public class BattleUnloadSystem extends RefSystem<EntityStore> {
 
     @Override
     public Query<EntityStore> getQuery() {
-        return NPCEntity.getComponentType();
+        return Npcs.type();
     }
 
     @Override

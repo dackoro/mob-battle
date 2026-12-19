@@ -77,7 +77,7 @@ final class PicturesCommand {
         // a line every few seconds while it draws, only when the count moved
         String[] last = {""};
         ScheduledFuture<?>[] tick = new ScheduledFuture<?>[1];
-        tick[0] = MobBattlePlugin.track(com.hypixel.hytale.server.core.HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        tick[0] = MobBattlePlugin.track(Tasks.timer().scheduleAtFixedRate(() -> {
             if (finished.get() || !ThumbnailCache.running()) {
                 MobBattlePlugin.untrack(tick[0]);
                 return;

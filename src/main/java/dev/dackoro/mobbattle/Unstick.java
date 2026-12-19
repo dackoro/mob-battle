@@ -5,7 +5,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.movement.controllers.MotionControllerFly;
 import com.hypixel.hytale.server.npc.role.Role;
 import org.joml.Vector3d;
@@ -201,7 +200,7 @@ final class Unstick {
         Role role = roleOf(mob, store);
         if (role == null || role.getActiveMotionController() == null) return false;
         double[] last = {me.x, me.z};
-        store.getExternalData().getWorld().scheduleAfter(() -> nudge(mob, target, store, last, 0), 0,
+        Tasks.onWorld(store.getExternalData().getWorld(), () -> nudge(mob, target, store, last, 0), 0,
                 java.util.concurrent.TimeUnit.MILLISECONDS);
         return true;
     }
@@ -228,7 +227,7 @@ final class Unstick {
         last[1] = a.z;
         c.setVelocity(new Vector3d(dx / flat * NUDGE_SPEED, stuck ? NUDGE_HOP : 0, dz / flat * NUDGE_SPEED), null, false);
         try {
-            store.getExternalData().getWorld().scheduleAfter(() -> nudge(mob, target, store, last, step + 1),
+            Tasks.onWorld(store.getExternalData().getWorld(), () -> nudge(mob, target, store, last, step + 1),
                     NUDGE_EVERY_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (RuntimeException ignored) {
             // world stopping
@@ -262,8 +261,7 @@ final class Unstick {
     }
 
     private static Role roleOf(Ref<EntityStore> ref, ComponentAccessor<EntityStore> accessor) {
-        NPCEntity npc = ref.isValid() ? accessor.getComponent(ref, NPCEntity.getComponentType()) : null;
-        return npc != null ? npc.getRole() : null;
+        return Npcs.role(ref, accessor);
     }
 
     /** BattleManager.maintain: a Ref keeps its world reachable. */

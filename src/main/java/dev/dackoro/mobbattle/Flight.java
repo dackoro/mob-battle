@@ -29,7 +29,7 @@ final class Flight {
 
     /** A moment after leaving the mode: flying again as before, or walking (vanilla Player.setFlying, as /fly). */
     static void restoreLater(Ref<EntityStore> me, Store<EntityStore> store, boolean flying) {
-        store.getExternalData().getWorld().scheduleAfter(() -> {
+        Tasks.onWorld(store.getExternalData().getWorld(), () -> {
             if (!me.isValid() || me.getStore() != store) return;
             Player player = store.getComponent(me, Player.getComponentType());
             if (player == null || of(me, store) == flying) return;

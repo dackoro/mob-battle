@@ -2205,7 +2205,7 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Unused> {
         // Not clicked in time: the button goes back to normal.
         int generation = ++confirmGeneration;
         if (store.isShutdown()) return false;
-        store.getExternalData().getWorld().scheduleAfter(() -> {
+        Tasks.onWorld(store.getExternalData().getWorld(), () -> {
             if (generation != confirmGeneration || !action.equals(confirmAction)) return;
             if (!entity.isValid() || store.isShutdown()) return;
             Player p = store.getComponent(entity, Player.getComponentType());

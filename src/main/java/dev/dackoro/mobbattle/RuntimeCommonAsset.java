@@ -46,6 +46,21 @@ final class RuntimeCommonAsset extends CommonAsset {
         return CompletableFuture.completedFuture(fromDisk());
     }
 
+    /**
+     * Abstract in CommonAsset since 0.8 (Update 8): the first {@code length} bytes, read by the server only for Ogg
+     * headers (OggVorbisInfoCache). No @Override on purpose, so the same jar still compiles and runs on 0.7, where the
+     * method does not exist.
+     */
+    protected java.lang.foreign.MemorySegment readBlobPrefix(int length) {
+        return prefix(bytes != null ? bytes : fromDisk(), length);
+    }
+
+    /** {@code length} first bytes of {@code all} (the whole array when shorter), for readBlobPrefix. */
+    static java.lang.foreign.MemorySegment prefix(byte[] all, int length) {
+        java.lang.foreign.MemorySegment s = java.lang.foreign.MemorySegment.ofArray(all);
+        return s.byteSize() > length ? s.asSlice(0L, length) : s;
+    }
+
     private synchronized byte[] fromDisk() {
         byte[] held = soft.get();
         if (held != null) return held;

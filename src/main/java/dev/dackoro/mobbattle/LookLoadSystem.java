@@ -9,7 +9,6 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 /**
  * A Jade/Shimmer look is an infinite effect, so it is saved with the mob, but LookKeeper only keeps its list in
@@ -20,7 +19,7 @@ public class LookLoadSystem extends com.hypixel.hytale.component.system.RefSyste
 
     @Override
     public Query<EntityStore> getQuery() {
-        return NPCEntity.getComponentType();
+        return Npcs.type();
     }
 
     @Override

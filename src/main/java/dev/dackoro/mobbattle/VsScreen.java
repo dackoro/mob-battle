@@ -4,7 +4,6 @@ import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.Message;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
@@ -18,7 +17,6 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import javax.imageio.ImageIO;
@@ -820,7 +818,7 @@ final class VsScreen extends CustomUIHud {
      * world (audit 2026-10-29). Sent from the timer thread, as hideLoadingTitle.
      */
     private static void dropLoadingTitle(PlayerRef player) {
-        HytaleServer.SCHEDULED_EXECUTOR.execute(() -> {
+        Tasks.timer().execute(() -> {
             // a newer screen for this player has its own loading title up: leave it
             if (player.isValid() && !RUNS.containsKey(player.getUuid())) {
                 com.hypixel.hytale.server.core.util.EventTitleUtil.hideEventTitleFromPlayer(player, 0.1f);
@@ -1190,7 +1188,7 @@ final class VsScreen extends CustomUIHud {
     private static Fighter fighter(Ref<EntityStore> r, ComponentAccessor<EntityStore> store) {
         ModelComponent mc = store.getComponent(r, ModelComponent.getComponentType());
         Model m = mc != null ? mc.getModel() : null;
-        boolean npc = store.getComponent(r, NPCEntity.getComponentType()) != null;
+        boolean npc = Npcs.isNpc(r, store);
         // a player in their own body: their skin's picture (PlayerLook + gradients); morphed into a mob: that mob
         String model = m != null && (npc || !MorphWand.PLAYER_MODEL.equals(m.getModelAssetId())) ? m.getModelAssetId() : null;
         // a mob wearing a player's look (Morph Wand copy of a player): that skin's picture, not the bare body (playtest,
@@ -1517,7 +1515,7 @@ final class VsScreen extends CustomUIHud {
         // pictures just sent (onDemand): the screen waits for the clients' asset rebuild before it exists
         long fresh = FRESH.getOrDefault(plan, 0L);
         if (fresh > 0) {
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            Tasks.timer().schedule(() -> {
                 if (Long.valueOf(id).equals(RUNS.get(player.getUuid()))) show(player, plan, totalMs, id, fresh);
             }, fresh, TimeUnit.MILLISECONDS);
             return;
@@ -1558,7 +1556,7 @@ final class VsScreen extends CustomUIHud {
             // it ran ~320 ms past it, under the intro camera and the first countdown title).
             long delay = startDelay(plan);
             long wait = Math.max(0, delay - waited);
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            Tasks.timer().schedule(() -> {
                 if (!Long.valueOf(id).equals(RUNS.get(player.getUuid()))) return;
                 hideHud(player);
                 animate(player, id, plan, Math.max(SLIDE_IN_MS + SLIDE_OUT_MS + 300, totalMs - delay - STEP_MS));
@@ -1652,7 +1650,7 @@ final class VsScreen extends CustomUIHud {
                 MobBattlePlugin.log("VS screen: pictures for this battle not sent: " + e);
             }
         });
-        if (wait > 0) com.hypixel.hytale.server.core.HytaleServer.SCHEDULED_EXECUTOR.schedule(send, wait, TimeUnit.MILLISECONDS);
+        if (wait > 0) Tasks.timer().schedule(send, wait, TimeUnit.MILLISECONDS);
         else send.run();
     }
 
@@ -1799,7 +1797,7 @@ final class VsScreen extends CustomUIHud {
 
     /** The screen slides in: the loading title goes (sent from the step's timer thread, like the steps). */
     private static void hideLoadingTitle(PlayerRef player, long id) {
-        HytaleServer.SCHEDULED_EXECUTOR.execute(() -> {
+        Tasks.timer().execute(() -> {
             if (!Long.valueOf(id).equals(RUNS.get(player.getUuid())) || !player.isValid()) return;
             com.hypixel.hytale.server.core.util.EventTitleUtil.hideEventTitleFromPlayer(player, 0.1f);
         });
@@ -1855,7 +1853,7 @@ final class VsScreen extends CustomUIHud {
             double eased = f * f;   // ease in: leaves slowly, then fast
             step(player, id, outAt + i * SLIDE_STEP_MS, b -> weights(b, (int) Math.round(HALF * (1 - eased))));
         }
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> end(player, id), outAt + (outSteps + 1) * SLIDE_STEP_MS, TimeUnit.MILLISECONDS);
+        Tasks.timer().schedule(() -> end(player, id), outAt + (outSteps + 1) * SLIDE_STEP_MS, TimeUnit.MILLISECONDS);
     }
 
     /** 3+ teams: the columns appear one by one from the left, then a flash with the VS and the title, hold, all go. */
@@ -1925,7 +1923,7 @@ final class VsScreen extends CustomUIHud {
             b.set("#Cols.Visible", false);
             b.set("#ColTitle.Visible", false);
         });
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> end(player, id), outAt + STEP_MS, TimeUnit.MILLISECONDS);
+        Tasks.timer().schedule(() -> end(player, id), outAt + STEP_MS, TimeUnit.MILLISECONDS);
     }
 
     /** Game sounds of the screen (2026-10-16, playtest: a click as each column/half shows, a clash at the VS); change here. */
@@ -1936,7 +1934,7 @@ final class VsScreen extends CustomUIHud {
 
     /** A 2D (UI) sound for this viewer only, at {@code at} ms into the run, sent from the timer thread like the steps. */
     private static void sound(PlayerRef player, long id, long at, String sound, float volume, float pitch) {
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        Tasks.timer().schedule(() -> {
             if (!player.isValid() || !Long.valueOf(id).equals(RUNS.get(player.getUuid()))) return;
             try {
                 int index = com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent.getAssetMap().getIndex(sound);
@@ -1955,7 +1953,7 @@ final class VsScreen extends CustomUIHud {
      */
     private static void step(PlayerRef player, long id, long at, java.util.function.Consumer<UICommandBuilder> change) {
         long due = System.currentTimeMillis() + at;
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        Tasks.timer().schedule(() -> {
             long late = System.currentTimeMillis() - due;
             if (late > 60 && MobBattlePlugin.debugging()) MobBattlePlugin.debug("VS step " + at + " ms ran " + late + " ms late");
             if (!player.isValid()) {   // left mid-screen: nothing else would drop these
@@ -1996,7 +1994,7 @@ final class VsScreen extends CustomUIHud {
         Ref<EntityStore> ref = player.getReference();
         if (ref == null || !ref.isValid()) {
             // between two worlds: try again a moment later
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(player, task, tries - 1), 500, TimeUnit.MILLISECONDS);
+            Tasks.timer().schedule(() -> onWorld(player, task, tries - 1), 500, TimeUnit.MILLISECONDS);
             return;
         }
         try {

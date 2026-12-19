@@ -20,7 +20,6 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import java.util.Set;
 
@@ -110,7 +109,7 @@ public class PlayerBattleDamageSystem extends DamageEventSystem {
             // Fell in a battle that goes on (an outsider of it now): with battleIsolation its mobs can't hurt him.
             Ref<EntityStore> by = source.getRef();
             if (by != null && by.isValid() && BattleManager.fallenApart(victim, by)
-                    && buffer.getComponent(by, NPCEntity.getComponentType()) != null) {
+                    && Npcs.isNpc(by, buffer)) {
                 damage.setCancelled(true);
             }
             return;
@@ -148,7 +147,7 @@ public class PlayerBattleDamageSystem extends DamageEventSystem {
             return;
         }
         if (!attackerIsPlayer && FxSettings.isolated(battle.kind)
-                && buffer.getComponent(attacker, NPCEntity.getComponentType()) != null) {
+                && Npcs.isNpc(attacker, buffer)) {
             damage.setCancelled(true);
         }
     }

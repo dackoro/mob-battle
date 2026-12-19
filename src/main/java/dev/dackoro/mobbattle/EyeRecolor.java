@@ -18,7 +18,6 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import org.joml.Vector3d;
 
 import javax.imageio.ImageIO;
@@ -150,7 +149,7 @@ final class EyeRecolor {
         double bestD = Double.MAX_VALUE;
         for (Ref<EntityStore> r : near) {
             if (!r.isValid() || r.getStore() != store) continue;
-            if (store.getComponent(r, NPCEntity.getComponentType()) == null) continue;
+            if (!Npcs.isNpc(r, store)) continue;
             ModelComponent mc = store.getComponent(r, ModelComponent.getComponentType());
             if (mc == null || mc.getModel() == null) continue;
             Vector3d p = ChaosWand.positionOf(r, store);
@@ -167,8 +166,8 @@ final class EyeRecolor {
         }
         ModelComponent mc = store.getComponent(npc, ModelComponent.getComponentType());
         Model base = mc.getModel();
-        NPCEntity ne = store.getComponent(npc, NPCEntity.getComponentType());
-        String mob = ne != null && ne.getRoleName() != null ? ne.getRoleName() : "mob";
+        String role = Npcs.roleName(npc, store);
+        String mob = role != null ? role : "mob";
         String hex = String.format(Locale.ROOT, "%06x", color);
         ok(ctx, "eyeTest: " + mob + " (model " + base.getModel() + ", texture " + base.getTexture()
                 + ", " + (base.getAttachments() == null ? 0 : base.getAttachments().length)
@@ -185,7 +184,7 @@ final class EyeRecolor {
                 register(plan);
                 ok(ctx, "eyeTest: " + plan.assets.size() + " texture(s) registered; the mob changes in "
                         + APPLY_DELAY_MS + " ms.");
-                store.getExternalData().getWorld().scheduleAfter(() -> apply(job, plan),
+                Tasks.onWorld(store.getExternalData().getWorld(), () -> apply(job, plan),
                         APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
             } catch (Throwable t) {
                 err(ctx, "eyeTest failed while generating: " + t);
@@ -567,6 +566,11 @@ final class EyeRecolor {
         protected CompletableFuture<byte[]> getBlob0() {
             return CompletableFuture.completedFuture(png);
         }
+
+        /** Abstract since 0.8; no @Override so it still builds against 0.7 (see RuntimeCommonAsset). */
+        protected java.lang.foreign.MemorySegment readBlobPrefix(int length) {
+            return RuntimeCommonAsset.prefix(png, length);
+        }
     }
 
     /** World thread: a Model equal to the base one with the new texture paths. */
@@ -582,11 +586,7 @@ final class EyeRecolor {
             }
         }
         String main = plan.mainTexture != null ? plan.mainTexture : base.getTexture();
-        return new Model(base.getModelAssetId(), base.getScale(), base.getRandomAttachmentIds(), next,
-                base.getBoundingBox(), base.getModel(), main, base.getGradientSet(), base.getGradientId(),
-                base.getEyeHeight(), base.getCrouchOffset(), base.getSittingOffset(), base.getSleepingOffset(),
-                base.getAnimationSetMap(), base.getCamera(), base.getLight(), base.getParticles(), base.getTrails(),
-                base.getPhysicsValues(), base.getDetailBoxes(), base.getPhobia(), base.getPhobiaModelAssetId());
+        return Compat.INSTANCE.withLook(base, next, main);
     }
 
     // ---- small helpers -----------------------------------------------------------------------------------------

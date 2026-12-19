@@ -11,7 +11,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import javax.annotation.Nonnull;
 
@@ -44,7 +43,7 @@ public class ChaosFocusInteraction extends SimpleInstantInteraction {
             ChaosWand.focus(player, context.getEntity(), target, buffer);
             return;
         }
-        if (target == null || !target.isValid() || buffer.getComponent(target, NPCEntity.getComponentType()) == null
+        if (target == null || !target.isValid() || !Npcs.isNpc(target, buffer)
                 || !BattleManager.isAlive(target, buffer)) {
             player.sendMessage(I18n.tr("chat.look.livingMob").color("#ffcc55"));
             return;

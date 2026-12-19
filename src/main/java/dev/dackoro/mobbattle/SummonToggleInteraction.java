@@ -11,7 +11,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import javax.annotation.Nonnull;
 
@@ -35,12 +34,11 @@ public class SummonToggleInteraction extends SimpleInstantInteraction {
             return;
         }
         Ref<EntityStore> target = context.getTargetEntity();
-        NPCEntity npc = target != null && target.isValid() ? buffer.getComponent(target, NPCEntity.getComponentType()) : null;
-        if (npc == null || npc.getRoleName() == null) {
+        String role = Npcs.roleName(target, buffer);
+        if (role == null) {
             player.sendMessage(I18n.tr("chat.summon.look").color("#ffcc55"));
             return;
         }
-        String role = npc.getRoleName();
         boolean added = SummonList.toggle(role);
         FxSettings.save();
         WandFx.onTarget(target, added ? WandFx.SUMMON_ADD : WandFx.SUMMON_REMOVE, buffer);

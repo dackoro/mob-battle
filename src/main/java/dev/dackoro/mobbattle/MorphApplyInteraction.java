@@ -11,7 +11,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import org.joml.Vector3d;
 
@@ -47,7 +46,7 @@ public class MorphApplyInteraction extends SimpleInstantInteraction {
             player.sendMessage(I18n.tr("chat.morph.noPlayers").color("#ffcc55"));
             return;
         }
-        if (!isPlayer && buffer.getComponent(target, NPCEntity.getComponentType()) == null) {
+        if (!isPlayer && !Npcs.isNpc(target, buffer)) {
             player.sendMessage(look.color("#ffcc55"));
             return;
         }

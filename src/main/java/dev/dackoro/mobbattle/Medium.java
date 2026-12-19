@@ -4,7 +4,6 @@ import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.Role;
 import org.joml.Vector3d;
 
@@ -68,10 +67,9 @@ final class Medium {
     /** What {@code ref} can do; null for something that is neither an NPC nor a player. */
     static Can of(Ref<EntityStore> ref, ComponentAccessor<EntityStore> accessor) {
         if (ref == null || !ref.isValid()) return null;
-        NPCEntity npc = accessor.getComponent(ref, NPCEntity.getComponentType());
-        if (npc == null) return accessor.getComponent(ref, PlayerRef.getComponentType()) != null ? Can.ALL : null;
-        Role role = npc.getRole();
-        String name = npc.getRoleName();
+        if (!Npcs.isNpc(ref, accessor)) return accessor.getComponent(ref, PlayerRef.getComponentType()) != null ? Can.ALL : null;
+        Role role = Npcs.role(ref, accessor);
+        String name = Npcs.roleName(ref, accessor);
         if (role == null || name == null) return Can.ALL;
         Can base = DECLARED.get(name);
         if (base == null) base = BY_ROLE.computeIfAbsent(name, k -> new Can(role.hasMotionController("Walk"), role.hasMotionController("Fly"),
@@ -90,8 +88,7 @@ final class Medium {
     /** Damage systems: {@code shooter} hit something with a projectile, so its role fights at range. */
     static void sawProjectile(Ref<EntityStore> shooter, ComponentAccessor<EntityStore> accessor) {
         if (shooter == null || !shooter.isValid()) return;
-        NPCEntity npc = accessor.getComponent(shooter, NPCEntity.getComponentType());
-        String name = npc != null ? npc.getRoleName() : null;
+        String name = Npcs.roleName(shooter, accessor);
         if (name != null && !isRanged(name) && RANGED.add(name)) {
             MobBattlePlugin.debug("medium: " + name + " fights at range (projectile hit)");
             remember(name);

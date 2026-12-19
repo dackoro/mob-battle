@@ -3,7 +3,6 @@ package dev.dackoro.mobbattle;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
 import java.util.List;
@@ -132,9 +131,9 @@ final class SummonDespawn {
         }
         // Disintegrate like the Kill Wand (or shatter like jade glass) (soul rip, then removal), but without loot: the role counts its death
         // items as already dropped. WandFx's loot drop and vanilla's DropDeathItems both check that flag first.
-        NPCEntity npc = store.getComponent(mob, NPCEntity.getComponentType());
-        if (npc != null && npc.getRole() != null) {
-            npc.getRole().setDeathItemsDropped();
+        var noLoot = Npcs.role(mob, store);
+        if (noLoot != null) {
+            noLoot.setDeathItemsDropped();
         }
         if (SHATTER.equals(FxSettings.summonExit)) {
             WandFx.shatter(mob, store);

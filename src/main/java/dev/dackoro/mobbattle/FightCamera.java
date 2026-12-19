@@ -18,7 +18,6 @@ import com.hypixel.hytale.protocol.PositionType;
 import com.hypixel.hytale.protocol.RotationType;
 import com.hypixel.hytale.protocol.ServerCameraSettings;
 import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.entity.entities.player.CameraManager;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.modules.camera.CameraSequenceBuilder;
@@ -127,7 +126,7 @@ final class FightCamera {
             // 2026-10-17: a fallen duel still played its whole intro after the VS).
             Intro pending = new Intro(SEQ.incrementAndGet(), fighters);
             PENDING.put(viewer.getUuid(), pending);
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            Tasks.timer().schedule(() -> {
                 try {
                     world.execute(() -> {
                         if (!PENDING.remove(viewer.getUuid(), pending) || !viewer.isValid()) return;
@@ -200,7 +199,7 @@ final class FightCamera {
             MobBattlePlugin.debug("intro camera " + style + " for " + (kind != null ? kind.key : "?") + ", " + seconds + " s, "
                     + all.size() + " fighters in " + live.size() + " sides");
             String shotLabel = "Intro: " + style + " (" + seconds + " s)";
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> CinemaBars.shotName(player, shotLabel), 500, TimeUnit.MILLISECONDS);
+            Tasks.timer().schedule(() -> CinemaBars.shotName(player, shotLabel), 500, TimeUnit.MILLISECONDS);
             // playShots reads who this intro films: it ends on a wide shot of them, or hands over to the film.
             Long shotBefore = SHOT.get(player.getUuid()), orbitBefore = ORBITS.get(player.getUuid());
             INTRO_FIGHTERS.set(all);
@@ -306,7 +305,7 @@ final class FightCamera {
         // Cinema bars: in now, out as the orbit glides back to the player (unless a newer camera took over).
         CinemaBars.in(player, KindFx.cameraBars(kind));
         CameraHud.hide(player);
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        Tasks.timer().schedule(() -> {
             if (Long.valueOf(end).equals(ORBITS.get(player.getUuid()))) {
                 CinemaBars.out(player);
                 CameraHud.restore(player);
@@ -1401,7 +1400,7 @@ final class FightCamera {
      */
     private static void handOff(PlayerRef player, long id) {
         if (!SHOT.remove(player.getUuid(), id)) return;
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        Tasks.timer().schedule(() -> {
             if (player.isValid() && !busy(player)) reset(player);
         }, HANDOFF_MS, TimeUnit.MILLISECONDS);
     }
@@ -1722,7 +1721,7 @@ final class FightCamera {
     }
 
     static void schedule(UUID uuid, long id, long delayMs, Runnable step) {
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        Tasks.timer().schedule(() -> {
             if (!Long.valueOf(id).equals(SHOT.get(uuid))) return;
             try {
                 step.run();
@@ -1967,9 +1966,9 @@ final class FightCamera {
                 cancel(player);
                 return;
             }
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(poll[0], SKIP_POLL_MS, TimeUnit.MILLISECONDS);
+            Tasks.timer().schedule(poll[0], SKIP_POLL_MS, TimeUnit.MILLISECONDS);
         });
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(poll[0], SKIP_POLL_MS, TimeUnit.MILLISECONDS);
+        Tasks.timer().schedule(poll[0], SKIP_POLL_MS, TimeUnit.MILLISECONDS);
     }
 
     /** Ends on the player's own eye view (a glide back) and plays it. */

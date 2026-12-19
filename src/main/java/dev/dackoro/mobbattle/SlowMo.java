@@ -71,7 +71,7 @@ final class SlowMo {
         ACTIVE.put(world.getName(), mine);
         float factor = Math.max(0.05f, 1f / times);
         world.execute(() -> set(battle.store, factor));
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (ACTIVE.remove(world.getName(), mine)) set(battle.store, 1f);
         }, Math.max(1, FxSettings.endSlowMoSeconds), TimeUnit.SECONDS);
         if (MobBattlePlugin.debugging()) MobBattlePlugin.debug("slow motion x" + factor + " in " + world.getName());

@@ -147,8 +147,8 @@ final class FilmMode {
             // after a film the player was left flying under the arena floor; the teleport went out in the same tick as
             // the game mode change, while the client still had the film mode's free, intangible flight).
             var world = home.store().getExternalData().getWorld();
-            world.scheduleAfter(() -> sendHome(me, home, false), HOME_DELAY_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
-            world.scheduleAfter(() -> sendHome(me, home, true), HOME_CHECK_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            Tasks.onWorld(world, () -> sendHome(me, home, false), HOME_DELAY_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            Tasks.onWorld(world, () -> sendHome(me, home, true), HOME_CHECK_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
         }
     }
 

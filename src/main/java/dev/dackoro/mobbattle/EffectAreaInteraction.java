@@ -58,7 +58,7 @@ public class EffectAreaInteraction extends SimpleInstantInteraction {
         // The held click plays the ground slam: the wave and the effects go when it hits (as the Snap Wand's).
         var store = caster.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown() || !caster.isValid()) return;
             burst(player, caster, chain, store);
         }, FxSettings.snapHitDelayMs, java.util.concurrent.TimeUnit.MILLISECONDS);

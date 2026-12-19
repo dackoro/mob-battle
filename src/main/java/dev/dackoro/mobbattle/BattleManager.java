@@ -445,7 +445,7 @@ public final class BattleManager {
         SummonDespawn.maintain();
         SummonCalm.prune();
         DamageGroups.prune();
-        SkinRespawnSystem.prune();
+        SkinRespawn.prune();
         BattleMusic.maintain();
         for (Battle battle : BATTLES) {
             // World unloaded (e.g. a closed instance): its tick will never run checkWinner again. A live world
@@ -586,7 +586,7 @@ public final class BattleManager {
         }
         if (battle.isTeams() && !keepLook.isEmpty()) {
             List<Ref<EntityStore>> winners = new ArrayList<>(keepLook);
-            com.hypixel.hytale.server.core.HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            Tasks.timer().schedule(() -> {
                 for (Ref<EntityStore> npc : winners) {
                     // Put in a new team or battle meanwhile: it keeps its new look.
                     if (npc.isValid() && battleOf(npc) == null && !inDraft(npc)) TeamFx.clear(npc);
@@ -1093,9 +1093,8 @@ public final class BattleManager {
         if (f == null) {
             // Cows, deer and other prey have an attitude memory and a combat state, so canAttack says yes, yet they
             // never attack (test verify); a royale of them never reached passiveWin (test 2026-10-14).
-            com.hypixel.hytale.server.npc.entities.NPCEntity npc = buffer.getComponent(member,
-                    com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());
-            f = (npc == null || !PickLists.observedNoAttack(npc.getRoleName())) && FightManager.canAttack(member, buffer);
+            String role = Npcs.roleName(member, buffer);
+            f = (role == null || !PickLists.observedNoAttack(role)) && FightManager.canAttack(member, buffer);
             battle.canFight.put(member, f);
         }
         return f;
@@ -1238,9 +1237,8 @@ public final class BattleManager {
     /** passiveWinIgnore: a member whose role is on the list (asked through the role name, NPCs only). */
     private static boolean ignored(Battle battle, Ref<EntityStore> member, ComponentAccessor<EntityStore> buffer) {
         if (FxSettings.passiveWinIgnore.isEmpty() || isPlayerFighter(member)) return false;
-        com.hypixel.hytale.server.npc.entities.NPCEntity npc = buffer.getComponent(member,
-                com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());
-        return npc != null && FxSettings.passiveWinIgnored(npc.getRoleName());
+        String role = Npcs.roleName(member, buffer);
+        return role != null && FxSettings.passiveWinIgnored(role);
     }
 
     /** Name of a side for the passiveWin alert: the mob in a royale, "<name> team", the lone target or "The attackers". */

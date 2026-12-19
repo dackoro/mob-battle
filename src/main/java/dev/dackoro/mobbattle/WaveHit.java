@@ -80,7 +80,7 @@ final class WaveHit {
         if (groups.isEmpty()) return;
         var store = targets.get(0).getStore();
         var world = store.getExternalData().getWorld();
-        groups.forEach((at, group) -> world.scheduleAfter(() -> {
+        groups.forEach((at, group) -> Tasks.onWorld(world, () -> {
             if (store.isShutdown()) return;
             List<Ref<EntityStore>> live = new ArrayList<>();
             for (Ref<EntityStore> r : group) if (r.isValid()) live.add(r);

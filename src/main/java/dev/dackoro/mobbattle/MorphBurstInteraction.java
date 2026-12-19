@@ -51,7 +51,7 @@ public class MorphBurstInteraction extends SimpleInstantInteraction {
         var caster = context.getEntity();
         var store = caster.getStore();
         boolean shuffle = shuffle();
-        store.getExternalData().getWorld().scheduleAfter(() -> {
+        Tasks.onWorld(store.getExternalData().getWorld(), () -> {
             if (store.isShutdown() || !caster.isValid()) return;
             land(player, caster, shuffle, store);
         }, FxSettings.snapHitDelayMs, java.util.concurrent.TimeUnit.MILLISECONDS);

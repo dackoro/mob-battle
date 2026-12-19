@@ -4,7 +4,6 @@ import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.asset.builder.StateMappingHelper;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.instructions.Instruction;
 import com.hypixel.hytale.server.npc.role.Role;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
@@ -79,20 +78,19 @@ final class ChaseSupport {
      * and when the target is past its chase range or it gave up, the chase slot toward the target and its chase state.
      */
     static void keep(Ref<EntityStore> self, Ref<EntityStore> target, ComponentAccessor<EntityStore> accessor) {
-        NPCEntity npc = accessor.getComponent(self, NPCEntity.getComponentType());
-        if (npc == null) return;
+        if (!Npcs.isNpc(self, accessor)) return;
         Vector3d me = ChaosWand.positionOf(self, accessor), them = ChaosWand.positionOf(target, accessor);
         if (me == null || them == null) return;
         // Army mobs too: Army.follow puts their home on the owner again only once they stop fighting.
-        Vector3d leash = npc.getLeashPoint();
+        Vector3d leash = Npcs.leashPoint(self, accessor);
         if (leash != null) {
             HOME.putIfAbsent(self, new Vector3d(leash));
-            npc.setLeashPoint(new Vector3d(me));
+            Npcs.setLeashPoint(self, accessor, new Vector3d(me));
         }
         StateSupport state = StateSupport.get(self, accessor);
         MarkedEntitySupport marked = MarkedEntitySupport.get(self, accessor);
         if (state == null || marked == null) return;
-        Chase chase = chaseOf(npc, state.getStateHelper());
+        Chase chase = chaseOf(self, accessor, state.getStateHelper());
         if (chase.slot < 0) return;
         double dist = me.distance(them);
         String current = state.getStateName();
@@ -126,8 +124,7 @@ final class ChaseSupport {
     static void restoreLeash(Ref<EntityStore> self, ComponentAccessor<EntityStore> accessor) {
         Vector3d home = HOME.remove(self);
         if (home == null) return;
-        NPCEntity npc = accessor.getComponent(self, NPCEntity.getComponentType());
-        if (npc != null) npc.setLeashPoint(home);
+        Npcs.setLeashPoint(self, accessor, home);
     }
 
     /** Some mob still has its leash point moved (FightTickSystem keeps ticking until it is restored). */
@@ -150,9 +147,9 @@ final class ChaseSupport {
         if (home != null && neu != null) HOME.put(neu, home);
     }
 
-    private static Chase chaseOf(NPCEntity npc, StateMappingHelper states) {
-        Role role = npc.getRole();
-        String name = npc.getRoleName();
+    private static Chase chaseOf(Ref<EntityStore> mob, ComponentAccessor<EntityStore> accessor, StateMappingHelper states) {
+        Role role = Npcs.role(mob, accessor);
+        String name = Npcs.roleName(mob, accessor);
         if (role == null || name == null || reflectionFailed) return NONE;
         return BY_ROLE.computeIfAbsent(name, k -> find(role, states, k));
     }
@@ -228,10 +225,10 @@ final class ChaseSupport {
      * state ("Combat 20/60", "none"), the soft leash that sends a fighting mob home.
      */
     static String[] describe(Ref<EntityStore> mob, ComponentAccessor<EntityStore> accessor) {
-        NPCEntity npc = accessor.getComponent(mob, NPCEntity.getComponentType());
+        Role role = Npcs.role(mob, accessor);
         StateSupport state = StateSupport.get(mob, accessor);
-        if (npc == null || npc.getRole() == null || state == null) return new String[] {"no role", "?"};
-        Chase c = chaseOf(npc, state.getStateHelper());
+        if (role == null || state == null) return new String[] {"no role", "?"};
+        Chase c = chaseOf(mob, accessor, state.getStateHelper());
         if (reflectionFailed) return new String[] {"role tree not readable", "?"};
         String chase = c.slot < 0 ? "none" : "state " + c.state + ", slot " + c.slot + ", range " + fmt(c.range);
         java.util.TreeMap<String, java.util.TreeSet<Double>> leash = new java.util.TreeMap<>();
@@ -239,7 +236,7 @@ final class ChaseSupport {
             if (leashRangeF == null) {
                 leashRangeF = field(Class.forName("com.hypixel.hytale.server.npc.corecomponents.world.SensorLeash"), "range");
             }
-            leashes(npc.getRole().getRootInstruction(), null, state.getStateHelper(), leash, 0);
+            leashes(role.getRootInstruction(), null, state.getStateHelper(), leash, 0);
         } catch (ReflectiveOperationException | RuntimeException e) {
             return new String[] {chase, "not readable: " + e};
         }

@@ -4,7 +4,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.Role;
 
 import java.util.Map;
@@ -32,8 +31,7 @@ final class RoleChange {
 
     /** UNLOAD of an NPC: true (and remembered) when it is a role change, not a chunk unload. */
     static boolean leaving(Ref<EntityStore> ref, Store<EntityStore> store) {
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
-        Role role = npc != null ? npc.getRole() : null;
+        Role role = Npcs.role(ref, store);
         if (role == null || !role.isRoleChangeRequested()) return false;
         UUIDComponent id = store.getComponent(ref, UUIDComponent.getComponentType());
         if (id == null) return false;

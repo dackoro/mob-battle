@@ -11,7 +11,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -46,7 +45,7 @@ public class TeamActionInteraction extends SimpleInstantInteraction {
         BattleManager.Draft draft = BattleManager.draft(player);
         Ref<EntityStore> target = context.getTargetEntity();
         boolean onNpc = target != null && target.isValid()
-                && buffer.getComponent(target, NPCEntity.getComponentType()) != null;
+                && Npcs.isNpc(target, buffer);
 
         if (!onNpc) {
             // crouch + right click in the air: clear every team, after two warnings (playtest 2026-10-17: three clicks,

@@ -4,7 +4,6 @@ import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.ServerCameraSettings;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
@@ -361,7 +360,7 @@ final class FilmCamera {
     private static void afterIntro(PlayerRef p, BattleManager.Battle battle, long deadline) {
         if (battle.over || !p.isValid() || System.currentTimeMillis() > deadline) return;
         if (FightCamera.busy(p)) {
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> afterIntro(p, battle, deadline), WAIT_POLL_MS, TimeUnit.MILLISECONDS);
+            Tasks.timer().schedule(() -> afterIntro(p, battle, deadline), WAIT_POLL_MS, TimeUnit.MILLISECONDS);
             return;
         }
         Store<EntityStore> store = battle.store;

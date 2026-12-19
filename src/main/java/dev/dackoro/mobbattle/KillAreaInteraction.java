@@ -13,7 +13,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Sim
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import org.joml.Vector3d;
 
@@ -56,7 +55,7 @@ public class KillAreaInteraction extends SimpleInstantInteraction {
         // The wave goes when the slam hits (as the Snap Wand's).
         var store = caster.getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown() || !caster.isValid()) return;
             Vector3d center = ChaosWand.positionOf(caster, store);
             if (center == null) return;
@@ -93,7 +92,7 @@ public class KillAreaInteraction extends SimpleInstantInteraction {
             Ref<EntityStore> killer = caster != null && caster.isValid() ? caster : null;
             for (Ref<EntityStore> r : group) {
                 if (!r.isValid() || !BattleManager.isAlive(r, acc)) continue;
-                WandFx.kill(r, killer, acc.getComponent(r, NPCEntity.getComponentType()) != null, acc, false);
+                WandFx.kill(r, killer, Npcs.isNpc(r, acc), acc, false);
             }
         });
         return around;

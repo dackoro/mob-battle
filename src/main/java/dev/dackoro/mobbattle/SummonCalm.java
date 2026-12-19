@@ -5,7 +5,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
 
 import java.util.ArrayList;
@@ -189,7 +188,7 @@ final class SummonCalm {
             if (other == null || !other.isValid() || other == mob || CALM.containsKey(other)
                     || answers != null && answers.contains(other)) continue;
             // Only things a mob can target: skip arrows, dropped items and other entities.
-            if (accessor.getComponent(other, NPCEntity.getComponentType()) == null
+            if (!Npcs.isNpc(other, accessor)
                     && accessor.getComponent(other, PlayerRef.getComponentType()) == null) continue;
             FightManager.ignore(world, other, CALM_SECONDS);
         }

@@ -132,7 +132,7 @@ final class CameraHud {
         if (tries <= 0 || !player.isValid()) return;
         Ref<EntityStore> ref = player.getReference();
         if (ref == null || !ref.isValid()) {
-            com.hypixel.hytale.server.core.HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(player, task, tries - 1),
+            Tasks.timer().schedule(() -> onWorld(player, task, tries - 1),
                     500, java.util.concurrent.TimeUnit.MILLISECONDS);
             return;
         }

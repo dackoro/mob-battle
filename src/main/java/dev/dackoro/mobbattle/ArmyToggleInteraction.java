@@ -11,7 +11,6 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 
 import javax.annotation.Nonnull;
 
@@ -53,7 +52,7 @@ public class ArmyToggleInteraction extends SimpleInstantInteraction {
     /** One Army Wand left click (the wand and /mobbattle test wand army|armypick go through here). */
     static void click(PlayerRef player, Ref<EntityStore> me, Ref<EntityStore> target, boolean crouch,
                       com.hypixel.hytale.component.ComponentAccessor<EntityStore> buffer) {
-        boolean mob = target != null && target.isValid() && buffer.getComponent(target, NPCEntity.getComponentType()) != null
+        boolean mob = target != null && target.isValid() && Npcs.isNpc(target, buffer)
                 && BattleManager.isAlive(target, buffer);
         if (crouch) {
             pick(player, me, target, mob, buffer);

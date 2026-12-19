@@ -74,7 +74,7 @@ public class CleanseInteraction extends SimpleInstantInteraction {
         if (targets.isEmpty()) return;
         var store = targets.get(0).getStore();
         var world = store.getExternalData().getWorld();
-        world.scheduleAfter(() -> {
+        Tasks.onWorld(world, () -> {
             if (store.isShutdown()) return;
             for (int i = 0; i < targets.size(); i++) {
                 Ref<EntityStore> target = targets.get(i);

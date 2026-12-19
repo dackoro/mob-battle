@@ -3,7 +3,6 @@ package dev.dackoro.mobbattle;
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -107,7 +106,7 @@ final class ReadyWait {
     }
 
     private static void later(Wait w) {
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        Tasks.timer().schedule(() -> {
             if (w.done.get()) return;
             if (w.store.isShutdown()) {
                 drop(w);
