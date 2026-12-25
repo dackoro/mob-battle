@@ -191,7 +191,7 @@ public class SelectFighterInteraction extends SimpleInstantInteraction {
         MobBattlePlugin.log("Fight " + firstName + " (" + a + ", state " + FightManager.stateOf(first, buffer) + ") vs "
                 + targetName + " (" + b + ", state " + FightManager.stateOf(target, buffer) + ")");
 
-        player.sendMessage(I18n.tr("chat.duel.fight").param("a", MobNames.message(firstName)).param("b", MobNames.message(targetName)).color(COLOR_FIGHT));
+        player.sendMessage(I18n.shout(I18n.tr("chat.duel.fight.head"), I18n.tr("chat.duel.fight").param("a", MobNames.message(firstName)).param("b", MobNames.message(targetName)), COLOR_FIGHT));
         FightFx.showFightStart(player, playerEntity, firstName, targetName, first, target, buffer);
         if (a == FightManager.Result.PASSIVE) {
             player.sendMessage(I18n.tr("chat.duel.passive").param("name", MobNames.message(firstName)).color(COLOR_WARN));

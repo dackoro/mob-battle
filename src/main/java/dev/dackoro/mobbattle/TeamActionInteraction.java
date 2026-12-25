@@ -177,7 +177,7 @@ public class TeamActionInteraction extends SimpleInstantInteraction {
                 .map(t -> battle.name(t) + " (" + byColor.get(t).size() + ")")
                 .collect(Collectors.joining(" vs "));
         MobBattlePlugin.log("Team battle: " + versus + ", " + aggressive + " aggressive");
-        player.sendMessage(I18n.tr("chat.team.start").param("versus", versus).color("#ff6b5e"));
+        player.sendMessage(I18n.shout(I18n.tr("chat.team.start.head"), I18n.tr("chat.team.start").param("versus", versus), "#ff6b5e"));
         FightFx.title(BattleManager.Kind.TEAMS, player, I18n.tr("battle.title.teams"), Message.raw(versus));
     }
 }

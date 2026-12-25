@@ -30,6 +30,11 @@ final class PictureProgress {
         phase = "";
     }
 
+    /** A run (boot or rebuild) is still drawing. */
+    static boolean running() {
+        return !phase.isEmpty();
+    }
+
     record Now(String phase, int done, int total) {
         int percent() {
             return total <= 0 ? 100 : Math.min(100, done * 100 / total);

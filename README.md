@@ -4,7 +4,7 @@
 
 A Hytale mod by **Dackoro**: wands that make mobs fight using their existing AI. Supports vanilla NPCs and modded NPCs with compatible combat behavior; player-only attacks and encounter-specific mechanics may need adaptations.
 
-Hytale **0.7** (any 0.7 release, tested on 0.7.5: `ServerVersion >=0.7.0-pre <0.8.0`).
+Hytale **0.7** and **0.8**, with the same jar (`ServerVersion >=0.7.0-pre <0.9.0 || >=0.8.0-pre <0.9.0`).
 
 [![Watch every wand in action (YouTube playlist)](https://img.youtube.com/vi/qorX35UQVe0/maxresdefault.jpg)](https://www.youtube.com/playlist?list=PLbSYS5J690io)
 
@@ -160,7 +160,7 @@ Other server plugins can start and observe ownerless duel, royale and focus batt
 
 ## Building from source and contributing
 
-JDK 25 and Gradle (wrapper included): `./gradlew build`. Building against your own Hytale install, `deploy.ps1`, asset hot reload and project conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
+JDK 27 and Gradle (wrapper included): `./gradlew build`. Building against your own Hytale install, `deploy.ps1`, asset hot reload and project conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Translations
 

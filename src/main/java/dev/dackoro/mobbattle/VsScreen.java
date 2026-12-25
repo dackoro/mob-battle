@@ -289,8 +289,8 @@ final class VsScreen extends CustomUIHud {
         // every picture also 1 px behind everything, so the client loads them while the screen waits to slide (a
         // royale's ~48 loaded at the first frame of the slide froze it 0.8 s: the crowds popped in; 2026-10-17)
         java.util.LinkedHashSet<String> pre = new java.util.LinkedHashSet<>();
-        for (Fighter f : plan.left().shown()) if (f != null) pre.add(picture(f, false));
-        for (Fighter f : plan.right().shown()) if (f != null) pre.add(picture(f, true));
+        for (Fighter f : plan.left().shown()) if (!hidden(f, plan.left())) pre.add(picture(f, false));
+        for (Fighter f : plan.right().shown()) if (!hidden(f, plan.right())) pre.add(picture(f, true));
         // and the screen's own art, shown later (logo, title, glows, badge): first drawn at the clash, they froze it too
         pre.add(LOGO);
         if (plan.kind() != null) pre.add(titlePicture(plan.kind(), getPlayerRef()));
@@ -356,8 +356,9 @@ final class VsScreen extends CustomUIHud {
             String pic = columnPicture(c.rep(), n);
             b.set(p + "Pic.Visible", pic != null);
             if (pic != null) b.set(p + "Pic.AssetPath", pic);
-            b.set(p + "Sq.Visible", pic == null);
-            if (pic == null) b.set(p + "Sq.AssetPath", picture(c.rep(), right));
+            boolean square = pic == null && !hidden(c.rep(), null);
+            b.set(p + "Sq.Visible", square);
+            if (square) b.set(p + "Sq.AssetPath", picture(c.rep(), right));
         }
     }
 
@@ -480,7 +481,7 @@ final class VsScreen extends CustomUIHud {
             int count = 0;
             for (int i = 0; i < shown.size(); i++) {
                 Fighter f = shown.get(i);
-                if (f == null) continue;
+                if (hidden(f, side)) continue;
                 count++;
                 bodies.add(bodyBlocks(f));
                 // the ground slots only (the crowd's sky slots are small on purpose)
@@ -529,7 +530,7 @@ final class VsScreen extends CustomUIHud {
         for (int idx : draw) {
             if (k >= GENERIC_SLOTS) break;
             Fighter f = idx < shown.size() ? shown.get(idx) : null;
-            if (f == null || idx >= slots.length) continue;
+            if (hidden(f, side) || idx >= slots.length) continue;
             double cx = slots[idx][0], feet = slots[idx][1];
             Body bd = bodyOf(f);
             double sq = ratioOf(f) * f.height(), body = bodyBlocks(f);
@@ -624,8 +625,8 @@ final class VsScreen extends CustomUIHud {
     /** The body of the picture a fighter shows (its pose, else its variant 0, as picture() picks). */
     private static Body bodyOf(Fighter f) {
         if (f == null || f.model() == null) return FULL_BODY;
-        String k = usable(key(f.model(), f.variant())) ? key(f.model(), f.variant()) : key(f.model(), 0);
-        if (!usable(k)) return FULL_BODY;   // the fallback icon / "?": a full square
+        String k = shownKey(f);
+        if (k == null) return FULL_BODY;   // the fallback icon / "?": a full square
         return BODIES.computeIfAbsent(k, key -> {
             try {
                 int bar = key.lastIndexOf('|');
@@ -702,11 +703,32 @@ final class VsScreen extends CustomUIHud {
         return null;
     }
 
+    /** The key of the picture a fighter shows: its pose, else its variant 0, else any other pose of it; null = none yet. */
+    private static String shownKey(Fighter f) {
+        if (f == null || f.model() == null) return null;
+        String k = key(f.model(), f.variant());
+        if (usable(k)) return k;
+        for (int v = 0; v < VARIANTS; v++) if (usable(key(f.model(), v))) return key(f.model(), v);
+        return null;
+    }
+
+    /**
+     * A mob left out of the screen: its picture is not ready (a slow server still drawing after an update), and an
+     * empty place looks better than a big "?". The "?" is only for a mob nothing can be drawn of, alone on its side.
+     */
+    private static boolean hidden(Fighter f, Side side) {
+        if (f == null) return true;
+        if (f.model() == null || f.model().startsWith(PLAYER_PREFIX) || shownKey(f) != null) return false;
+        if (!NOT_ON_DISK.contains(key(f.model(), f.variant()))) return true;
+        if (side != null) for (Fighter o : side.shown()) if (shownKey(o) != null) return true;
+        return false;
+    }
+
     private static String picture(Fighter f, boolean right) {
         if (f.model() == null) return UNKNOWN;
-        if (usable(key(f.model(), f.variant()))) return pathOf(f.model(), f.variant(), right);
-        WANTED.add(key(f.model(), f.variant()));
-        if (usable(key(f.model(), 0))) return pathOf(f.model(), 0, right);
+        String shown = shownKey(f);
+        if (!key(f.model(), f.variant()).equals(shown)) WANTED.add(key(f.model(), f.variant()));
+        if (shown != null) return pathOf(f.model(), Integer.parseInt(shown.substring(shown.lastIndexOf('|') + 1)), right);
         // No picture yet (drawn and registered at the next boot): a player's black silhouette, else the big "?". Not
         // the mob's own 64 px icon any more: blown up to a fighter's size it looked broken (playtest 2026-10-17).
         if (f.model().startsWith(PLAYER_PREFIX)) return right ? SILHOUETTE_R : SILHOUETTE_L;
@@ -1515,6 +1537,9 @@ final class VsScreen extends CustomUIHud {
         // pictures just sent (onDemand): the screen waits for the clients' asset rebuild before it exists
         long fresh = FRESH.getOrDefault(plan, 0L);
         if (fresh > 0) {
+            // up from the first moment: with pictures still to draw the wait is several seconds
+            com.hypixel.hytale.server.core.util.EventTitleUtil.hideEventTitleFromPlayer(player, 0f);
+            loadingTitle(player, plan);
             Tasks.timer().schedule(() -> {
                 if (Long.valueOf(id).equals(RUNS.get(player.getUuid()))) show(player, plan, totalMs, id, fresh);
             }, fresh, TimeUnit.MILLISECONDS);
@@ -1542,8 +1567,10 @@ final class VsScreen extends CustomUIHud {
             // ones that come while it shows wait for its end (FightFx.flushTitle, endsAt). While the client loads the
             // screen, "Preparing the battle..." takes its place, in the title style the countdown uses (2026-10-29,
             // playtest: the bottom label had a style of its own); the slide start hides it (hideLoadingTitle).
-            com.hypixel.hytale.server.core.util.EventTitleUtil.hideEventTitleFromPlayer(player, 0f);
-            loadingTitle(player, plan);
+            if (waited == 0) {
+                com.hypixel.hytale.server.core.util.EventTitleUtil.hideEventTitleFromPlayer(player, 0f);
+                loadingTitle(player, plan);
+            }
             // build() just noted the poses it showed with a stand-in (WANTED): save them for the next boot now (they
             // used to wait for the next VS, and the session's last one never got saved)
             CompletableFuture.runAsync(VsScreen::rememberWanted);
@@ -1605,7 +1632,8 @@ final class VsScreen extends CustomUIHud {
      * from the boot run) and sends them to everyone online at once, without the toast, with one asset rebuild
      * (ThumbnailCache.registerOnline). The screen is added FRESH_WAIT_MS later, after that rebuild (one under a screen
      * already shown cleared its pictures). The slide waits FRESH_WAIT_MS longer so the clients have them first. A picture
-     * not on disk falls back as before (variant 0, the "?") and is drawn at the next boot. Any thread.
+     * not on disk yet (the boot run still drawing: the first start after a game or mod update) is drawn now, and the
+     * screen waits that much longer (drawTime). Any thread.
      */
     static void onDemand(Plan plan) {
         if (plan == null || !FxSettings.serverVs) return;
@@ -1642,10 +1670,12 @@ final class VsScreen extends CustomUIHud {
         long now = System.currentTimeMillis(), busy = 0;
         for (Long t : ENDS.values()) if (t != null) busy = Math.max(busy, t);
         long wait = busy > now ? Math.min(busy - now + 200, MAX_BUSY_WAIT_MS) : 0;
-        FRESH.put(plan, FRESH_WAIT_MS + wait);
+        // boot mode sends no mob halves per battle, only column cuts
+        long drawing = battle || plan.columns() != null ? drawTime(undrawn(plan).size()) : 0;
+        FRESH.put(plan, FRESH_WAIT_MS + wait + drawing);
         Runnable send = () -> java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
-                sendFor(plan, battle);
+                sendFor(plan, battle, drawing);
             } catch (RuntimeException e) {
                 MobBattlePlugin.log("VS screen: pictures for this battle not sent: " + e);
             }
@@ -1672,6 +1702,25 @@ final class VsScreen extends CustomUIHud {
         return false;
     }
 
+    /**
+     * Waits (a background thread, at most 15 s) until no VS screen is up or about to be: an asset rebuild under one
+     * clears its pictures.
+     */
+    static void waitClear() {
+        long give = System.currentTimeMillis() + 15_000;
+        try {
+            while (System.currentTimeMillis() < give) {
+                long now = System.currentTimeMillis();
+                boolean busy = false;
+                for (Long t : ENDS.values()) if (t != null && t > now) busy = true;
+                if (!busy) return;
+                Thread.sleep(250);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     /** onDemand: the longest it waits for another battle's VS screen to end before sending. */
     private static final long MAX_BUSY_WAIT_MS = 6000;
 
@@ -1683,7 +1732,119 @@ final class VsScreen extends CustomUIHud {
      */
     static final java.util.Set<String> NOT_ON_DISK = ConcurrentHashMap.newKeySet();
 
-    private static void sendFor(Plan plan, boolean battle) {
+    /**
+     * The plan's mob pictures with no file yet (skins: drawSkin). Playtest 2026-12-24: a duel in the first minute after
+     * the update to 0.8.3 showed two "?", its pictures were drawn by the boot run a moment later.
+     */
+    private static List<String> undrawn(Plan plan) {
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+        if (plan.columns() != null) {
+            for (Column c : plan.columns()) if (c.rep() != null && c.rep().model() != null) keys.add(key(c.rep().model(), COLUMN));
+        } else {
+            // one picture of every mob first (its other poses can wait: shownKey), both sides in turn
+            java.util.Set<String> models = new java.util.HashSet<>(), more = new java.util.LinkedHashSet<>();
+            int most = Math.max(plan.left() != null ? plan.left().shown().size() : 0, plan.right() != null ? plan.right().shown().size() : 0);
+            for (int i = 0; i < most; i++) {
+                for (Side s : new Side[] {plan.left(), plan.right()}) {
+                    Fighter f = s != null && i < s.shown().size() ? s.shown().get(i) : null;
+                    if (f == null || f.model() == null) continue;
+                    (models.add(f.model()) ? keys : more).add(key(f.model(), f.variant()));
+                }
+            }
+            keys.addAll(more);
+        }
+        keys.removeIf(k -> k.startsWith(PLAYER_PREFIX) || NOT_ON_DISK.contains(k) || hasFile(k));
+        return new ArrayList<>(keys);
+    }
+
+    /** A file to send for this key: this version's or an older one's (existing). */
+    private static boolean hasFile(String key) {
+        int bar = key.lastIndexOf('|');
+        Path p = existing(key.substring(0, bar), Integer.parseInt(key.substring(bar + 1)), false);
+        return p != null && Files.exists(p);
+    }
+
+    /** Models drawSoon already looked at this session. */
+    private static final java.util.Set<String> SOON = ConcurrentHashMap.newKeySet();
+    private static final java.util.concurrent.ThreadPoolExecutor SOON_EXEC = soonExec();
+
+    private static java.util.concurrent.ThreadPoolExecutor soonExec() {
+        var e = new java.util.concurrent.ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(), r -> {
+            Thread t = new Thread(r, "MobBattle-VsSoon");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            return t;
+        });
+        e.allowCoreThreadTimeOut(true);
+        return e;
+    }
+
+    /**
+     * A mob came into the world (summoned, wild, loaded): its pictures are drawn ahead of the boot run's long list when
+     * they are missing, so a battle started right after an update finds them ready (2026-12-24). Only drawn to the
+     * server's disk: nothing is sent to anyone until a battle shows them (onDemand). Once per model per session; for
+     * any other mob the cost is one set lookup. World thread.
+     */
+    static void drawSoon(Ref<EntityStore> mob, ComponentAccessor<EntityStore> acc) {
+        if (!FxSettings.serverVs) return;
+        ModelComponent mc = acc.getComponent(mob, ModelComponent.getComponentType());
+        String id = mc != null && mc.getModel() != null ? mc.getModel().getModelAssetId() : null;
+        if (id == null || MorphWand.PLAYER_MODEL.equals(id) || !SOON.add(id)) return;
+        SOON_EXEC.execute(() -> {
+            for (String k : List.of(key(id, 0), key(id, COLUMN))) {
+                try {
+                    if (!ThumbnailCache.stopped() && !hasFile(k)) make(k);
+                } catch (Throwable e) {
+                    MobBattlePlugin.log("VS screen: picture " + k + " not drawn: " + e);
+                }
+            }
+        });
+    }
+
+    /** How long a VS screen waits for {@code n} pictures to be drawn (about 250 ms each on MAX_THREADS threads, with room). */
+    private static long drawTime(int n) {
+        return n == 0 ? 0 : Math.min(MAX_DRAW_MS, 1500 + 120L * n);
+    }
+
+    private static final long MAX_DRAW_MS = 6000;
+
+    /**
+     * Draws the plan's missing pictures within {@code budgetMs}. One not ready by then is left out of this battle's batch
+     * if it still has no file (it goes on being drawn, for the next battle): sent later, its asset rebuild would clear
+     * the screen already shown.
+     */
+    private static void drawMissing(Plan plan, long budgetMs) {
+        List<String> keys = undrawn(plan);
+        if (keys.isEmpty() || budgetMs <= 0) return;
+        long t0 = System.nanoTime();
+        int threads = Math.max(1, Math.min(MAX_THREADS, Runtime.getRuntime().availableProcessors() - 2));
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "MobBattle-VsBattle");
+            t.setDaemon(true);
+            return t;
+        });
+        for (String k : keys) {
+            pool.submit(() -> {
+                try {
+                    make(k);
+                    if (!onDisk(k)) NOT_ON_DISK.add(k);   // nothing to draw in any pose
+                } catch (Throwable e) {
+                    MobBattlePlugin.log("VS screen: picture " + k + " not drawn: " + e);
+                }
+            });
+        }
+        pool.shutdown();
+        try {
+            pool.awaitTermination(budgetMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        MobBattlePlugin.log("VS screen: " + (keys.size() - undrawn(plan).size()) + " of " + keys.size()
+                + " missing pictures drawn for this battle in " + MobBattlePlugin.took(t0) + ".");
+    }
+
+    private static void sendFor(Plan plan, boolean battle, long drawMs) {
+        if (battle || plan.columns() != null) drawMissing(plan, drawMs);
         java.util.Set<String> keys = new java.util.LinkedHashSet<>();
         if (plan.columns() != null) {
             int n = plan.columns().size();
@@ -1714,7 +1875,8 @@ final class VsScreen extends CustomUIHud {
             if (REGISTERED.contains(k) && !STAND_INS.containsKey(k)) continue;
             try {
                 if (register(k, true, batch::add)) n++;
-                else NOT_ON_DISK.add(k);
+                // one still being drawn (drawMissing's time ran out, the boot run) is only late, not missing for good
+                else if (!PictureProgress.running() && !hasFile(k)) NOT_ON_DISK.add(k);
             } catch (IOException | RuntimeException e) {
                 MobBattlePlugin.log("VS screen: picture " + k + " not sent: " + e);
             }
@@ -1793,7 +1955,7 @@ final class VsScreen extends CustomUIHud {
     }
 
     /** Most seconds the loading title stays up (the slide start takes it down before). */
-    private static final float LOADING_TITLE_SECONDS = 5f;
+    private static final float LOADING_TITLE_SECONDS = 12f;
 
     /** The screen slides in: the loading title goes (sent from the step's timer thread, like the steps). */
     private static void hideLoadingTitle(PlayerRef player, long id) {
@@ -2215,6 +2377,7 @@ final class VsScreen extends CustomUIHud {
         Path f = seenFile();
         if (f == null || seenHere().contains(hash)) return;
         try {
+            Files.createDirectories(f.getParent());   // a new world has no data folder yet
             Files.writeString(f, hash + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             MobBattlePlugin.log("VS screen: " + f.getFileName() + " not written: " + e);
@@ -2335,6 +2498,8 @@ final class VsScreen extends CustomUIHud {
                         + String.join(", ", names.subList(0, Math.min(12, names.size()))) + (names.size() > 12 ? ", ..." : ""));
             }
         }
+        // battles during the run may have marked pictures that are drawn now: they showed "?" until a restart
+        NOT_ON_DISK.removeIf(VsScreen::onDisk);
         registerAtBoot(true);
         // every boot picture of this render version is on disk: older versions' folders (stand-ins until now) go
         Path used = usedFile();
@@ -2564,7 +2729,8 @@ final class VsScreen extends CustomUIHud {
     /** The ratio of the picture a fighter shows (its pose, else its variant 0, as picture() picks). */
     private static double ratioOf(Fighter f) {
         if (f == null || f.model() == null) return DEFAULT_RATIO;
-        String k = usable(key(f.model(), f.variant())) ? key(f.model(), f.variant()) : key(f.model(), 0);
+        String k = shownKey(f);
+        if (k == null) return DEFAULT_RATIO;
         return RATIOS.getOrDefault(k, DEFAULT_RATIO);
     }
 

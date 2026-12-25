@@ -258,8 +258,9 @@ public final class ChaosWand {
             FightManager.turnAgainst(target, firstAttacker, buffer);
         }
         MobBattlePlugin.log("Chaos focus on " + targetName + ": " + around.size() + " mobs, " + attackers + " aggressive");
-        player.sendMessage(I18n.tr("chat.chaos.focusstart").param("name", MobNames.message(targetName)).param("attackers", attackers)
-                .param("total", around.size()).param("radius", FxSettings.radius).color(FIGHT));
+        player.sendMessage(I18n.shout(I18n.tr("chat.chaos.focusstart.head").param("name", MobNames.message(targetName)),
+                I18n.tr("chat.chaos.focusstart").param("attackers", attackers)
+                        .param("total", around.size()).param("radius", FxSettings.radius), FIGHT));
         FightFx.title(BattleManager.Kind.ALL_VS_ONE, player, I18n.tr("battle.label.everyone").param("name", MobNames.message(targetName)),
                 I18n.tr("battle.sub.attackers").param("count", attackers));
     }
@@ -385,8 +386,8 @@ public final class ChaosWand {
             sb.setLength(sb.length() - 1);
             MobBattlePlugin.debug(sb.toString());
         }
-        player.sendMessage(I18n.tr("chat.chaos.royalestart").param("aggressive", aggressive).param("total", around.size())
-                .param("radius", FxSettings.radius).color(FIGHT));
+        player.sendMessage(I18n.shout(I18n.tr("chat.chaos.royalestart.head"), I18n.tr("chat.chaos.royalestart")
+                .param("aggressive", aggressive).param("total", around.size()).param("radius", FxSettings.radius), FIGHT));
         FightFx.title(BattleManager.Kind.ROYALE, player, I18n.tr("battle.title.royale"),
                 I18n.tr("battle.sub.royale.mobs").param("count", around.size()));
     }

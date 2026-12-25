@@ -286,9 +286,10 @@ final class ThumbnailCache {
             // shared cache upkeep (playtest 2026-10-16): mark this world's models as used now, drop what no world used in
             // UNUSED_DAYS (never because THIS world lacks a mod: another world may still have it)
             int[] upkeep = markUsedAndClean(all);
-            registerIcons(all, true);
+            sendIcons(all);
             VsScreen.prepareInBackground();
             PictureProgress.end();
+            VsScreen.waitClear();
             lateDone("pictures (holograms, icons, VS)");
             // a framed block like the server's own "Hytale Server Booted!" one (playtest 2026-10-16: the numbers got lost
             // among the boot log)
@@ -564,6 +565,12 @@ final class ThumbnailCache {
         int n = 0;
         for (String id : ids) {
             if (ICONS.containsKey(id) || ConfigPage.hasGameIcon(id)) continue;
+            // shipped with the mod (the game's own mobs, scripts/bundle-panel-icons.py): there from the first second
+            String shipped = shippedIcon(id);
+            if (shipped != null) {
+                ICONS.put(id, shipped);
+                continue;
+            }
             Path f = iconFileOf(id);
             if (f == null || !Files.exists(f)) continue;
             try {
@@ -581,6 +588,18 @@ final class ThumbnailCache {
         }
         if (n > 0) MobBattlePlugin.log("Thumbnails: " + n + " mob icons registered (" + MobBattlePlugin.size(bytes)
                 + ", models with no game icon) in " + MobBattlePlugin.took(t0) + ".");
+    }
+
+    /** The panel icon in our own jar for this model, or null. */
+    private static String shippedIcon(String id) {
+        String plain = ICON_FOLDER + "MobBattle_Icon_" + safe(id) + ".png";
+        return ThumbnailCache.class.getResource("/Common/" + plain) != null
+                || com.hypixel.hytale.server.core.asset.common.CommonAssetRegistry.hasCommonAsset(plain) ? plain : null;
+    }
+
+    /** A model whose panel icon only exists once we draw it: another mod's mob without an icon. */
+    private static boolean iconPending(String id) {
+        return FxSettings.serverIcons && !ICONS.containsKey(id) && !ConfigPage.hasGameIcon(id);
     }
 
     private static Path iconFileOf(String modelId) {
@@ -699,6 +718,10 @@ final class ThumbnailCache {
     /** Set by {@link #stop}: the run ends at its next model and its end steps (registration, VS drawing) are skipped. */
     private static volatile boolean STOPPED;
 
+    static boolean stopped() {
+        return STOPPED;
+    }
+
     /**
      * Plugin shutdown: a run in progress stops at its next model, and the thread goes (an idle one kept the plugin's
      * classes loaded after /plugin unload).
@@ -745,11 +768,19 @@ final class ThumbnailCache {
         List<String> ids = new ArrayList<>();
         for (String id : ModelAsset.getAssetMap().getAssetMap().keySet()) if (which.test(id)) ids.add(id);
         ids.sort(String::compareTo);
+        // the panel shows a "?" for these until they are drawn: first, and sent as soon as they are done (2026-12-24,
+        // playtest: the icons came 76 s after the start, 22 of them only waiting for the VS pictures)
+        List<String> first = new ArrayList<>();
+        for (String id : ids) if (iconPending(id)) first.add(id);
+        ids.removeAll(new java.util.HashSet<>(first));
+        ids.addAll(0, first);
+        int seen = 0;
         int rendered = 0, cached = 0, failed = 0;
         List<String> failures = new ArrayList<>();
         PictureProgress.start("thumbnails", ids.size());
         for (String id : ids) {
             if (STOPPED || Thread.currentThread().isInterrupted()) break;
+            if (!first.isEmpty() && seen++ == first.size()) sendIcons(first);
             PictureProgress.step();
             try {
                 ModelAsset asset = ModelAsset.getAssetMap().getAsset(id);
@@ -799,6 +830,13 @@ final class ThumbnailCache {
             }
         }
         return new Report(ids.size(), rendered, cached, failed, (System.nanoTime() - t0) / 1_000_000, failures);
+    }
+
+    /** Registers these models' icons and sends them to whoever is online, not under a VS screen (VsScreen.waitClear). */
+    private static void sendIcons(List<String> ids) {
+        registerIcons(ids, true);
+        VsScreen.waitClear();
+        lateDone("mob icons");
     }
 
     /**

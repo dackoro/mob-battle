@@ -6,7 +6,7 @@ For what the mod does, see the [README](README.md) and the pages in [docs/](docs
 
 ## Requirements
 
-- **JDK 25.** `build.gradle.kts` pins the Java toolchain to version 25.
+- **JDK 27.** `build.gradle.kts` pins the Java toolchain to version 27 (the 0.9 server jar needs it to compile) and writes Java 25 bytecode, so the jar still runs on 0.7 and 0.8 servers.
 - **Gradle.** Use the included wrapper (`gradlew` / `gradlew.bat`), so you don't need a separate install.
 - **A Hytale install** (optional but recommended), so you can compile against the exact server you run.
 - **Python 3**, only if you regenerate assets (see [Asset generator scripts](#asset-generator-scripts)). `gen-looks.py` also needs **Pillow**.
@@ -38,7 +38,9 @@ The jar is written to `build/libs/MobBattle-<version>.jar`. It contains:
 
 ### Server version
 
-`manifest.json` declares `"ServerVersion": ">=0.7.0-pre <0.8.0"`. That range accepts the 0.7.0 pre-releases and the 0.7.0 release. Hytale refuses a mod whose range doesn't match the running server, so widen or move the range when you target another version.
+`manifest.json` declares `"ServerVersion": ">=0.7.0-pre <0.9.0 || >=0.8.0-pre <0.9.0"`: every 0.7 and 0.8 release and their pre-releases (a pre-release only matches a range that names its own version, hence the second half). A server outside the range logs a warning, so widen the range when you target another version.
+
+One jar covers both versions. The few calls that differ live in `src/compat07` and `src/compat08`, each compiled against its own server, and the mod picks one at startup. `gradlew build` also compiles the main code against 0.7.7, 0.8.3 and, if installed, the local pre-release, so an API missing in one of them fails the build.
 
 ### Installing a build
 

@@ -2,6 +2,16 @@
 
 Every version of Dackoro's Mob Battle, newest first. Each one is tagged in git (`v1.0.0`, ...) and matches the file uploaded to CurseForge.
 
+## 1.2.2 (2026-12-24)
+
+Mob Battle now runs on Hytale 0.8. No new features and no settings changed: update if your game or server is on 0.8.
+
+- **Hytale 0.8 support.** Hytale 0.8 changed how mods read mobs, run timers and hide players, so 1.2.1 and earlier don't work on it. The same file works on 0.7 and 0.8.
+- **No more "?" on the VS screen after an update.** The first start after a game or mod update draws every mob's picture again, and a battle started meanwhile showed a big "?" for its fighters, sometimes until the next restart. The VS screen now draws its own fighters' pictures first, with "Preparing the battle..." on screen meanwhile (a few seconds, only the first time).
+- **Mob pictures in the settings panel from the first second.** On a new install the mobs Hytale has no icon for showed a "?" for over a minute; their pictures now come with the mod. Other mods' mobs get theirs first, as soon as they are drawn.
+- **Morph Wand hologram.** It now appears once its picture has loaded, not while the game is still loading it.
+- **Easier to read battle start lines in chat**: only the shout ("FIGHT!", "BATTLE ROYALE!") is red, the names and numbers are white.
+
 ## 1.2.1 (2026-10-30)
 
 A cleaner start for new players: the settings panel and the presets are easier to find, the screen and the chat are quieter, and the battle film keeps the fighters in view.

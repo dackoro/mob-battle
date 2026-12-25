@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.dackoro"
-version = "1.2.1"
+version = "1.2.2"
 
 // JDK 27 compiles: the 0.9 server jar is made of Java 27 class files, which javac 25 can't read. The output stays
 // Java 25 bytecode (release 25), so the jar still runs on 0.8 servers (Java 25) and 0.9 servers (Java 27).

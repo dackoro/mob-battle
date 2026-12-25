@@ -97,7 +97,7 @@ final class MorphHologram {
      * blocky), back to 128 on 2026-10-28 to try it: each one is a quarter of the client's shared entity texture atlas.
      */
     static final int TEX = 128;
-    private static final long LIVE_APPLY_DELAY_MS = 1500;
+    private static final long LIVE_APPLY_DELAY_MS = 2500;   // clients took 1.3-1.9 s to load it (2026-12-24)
     private static final long CHECK_MS = 1000;
 
     /** Players who turned the hologram on (memory only). */
@@ -452,10 +452,14 @@ final class MorphHologram {
                         ? new RuntimeCommonAsset(registryPrefix() + plain, png, file)
                         : new RuntimeAsset(registryPrefix() + plain, png);
                 ThumbnailCache.registerOnline(made);
-                ThumbnailCache.markHologram(modelId, plain, png.length);
                 MobBattlePlugin.log("Hologram texture for " + modelId + " registered on demand (" + MobBattlePlugin.size(png.length)
                         + ", " + MobBattlePlugin.took(t0) + ").");
-                Tasks.timer().schedule(() -> refresh(player), LIVE_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
+                int size = png.length;
+                // known only now: the 1 s check used to put the panel on while the client was still loading the texture
+                Tasks.timer().schedule(() -> {
+                    ThumbnailCache.markHologram(modelId, plain, size);
+                    refresh(player);
+                }, LIVE_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
             } catch (Exception e) {
                 MobBattlePlugin.log("Hologram texture for " + modelId + " failed: " + e);
             }
@@ -487,10 +491,14 @@ final class MorphHologram {
                         ? new RuntimeCommonAsset(registryPrefix() + plain, png, file)
                         : new RuntimeAsset(registryPrefix() + plain, png);
                 ThumbnailCache.registerOnline(made);
-                ThumbnailCache.markHologram(id, plain, png.length);
                 MobBattlePlugin.log("Hologram texture for a player look registered on demand (" + MobBattlePlugin.size(png.length)
                         + ", " + MobBattlePlugin.took(t0) + ").");
-                Tasks.timer().schedule(() -> refresh(player), LIVE_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
+                int size = png.length;
+                // known only now: the 1 s check used to put the panel on while the client was still loading the texture
+                Tasks.timer().schedule(() -> {
+                    ThumbnailCache.markHologram(id, plain, size);
+                    refresh(player);
+                }, LIVE_APPLY_DELAY_MS, TimeUnit.MILLISECONDS);
             } catch (Exception e) {
                 MobBattlePlugin.log("Hologram texture for a player look failed: " + e);
             }

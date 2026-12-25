@@ -27,6 +27,12 @@ final class I18n {
         return PREFIX + key;
     }
 
+    /** A battle's start line in chat: the shout ("FIGHT!") in {@code color}, the rest in white. */
+    @Nonnull
+    static Message shout(@Nonnull Message head, @Nonnull Message rest, @Nonnull String color) {
+        return Message.join(head.color(color), Message.raw(" "), rest.color("#ffffff"));
+    }
+
     /**
      * Sets a {@code .Text} property. The client takes a translation Message there (vanilla pages do, params too) but
      * drops the connection on a raw one ("CustomUI Set command couldn't set value", 2026-10-14, panel buttons), so

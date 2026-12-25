@@ -24,6 +24,8 @@ public class LookLoadSystem extends com.hypixel.hytale.component.system.RefSyste
 
     @Override
     public void onEntityAdded(Ref<EntityStore> ref, AddReason reason, Store<EntityStore> store, CommandBuffer<EntityStore> buffer) {
+        // whoever is in the world may fight next: its VS picture is drawn now if it has none yet
+        VsScreen.drawSoon(ref, store);
         if (reason == AddReason.SPAWN) {
             // Pets and summons that appear mid-battle may join their owner's side (BattleManager.joinOwnersSide).
             BattleManager.noteSpawn(ref);
